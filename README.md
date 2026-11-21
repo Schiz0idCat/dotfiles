@@ -81,4 +81,5 @@ Y volver a ejecutar `home-manager switch`.
 - system-manager solo toca `/etc` y systemd. `/boot` y systemd-boot quedan manuales.
 - Los scripts de Hyprland se instalan en `~/.local/bin` y también quedan dentro de `~/.config/hypr/scripts` para Hyprlock/Hypridle.
 - Las configs de WirePlumber se instalan desde `assets/wireplumber/`.
+- Home Manager en Arch avisa que falta el setup de GPU para paquetes Nix. El script aparece en la salida de `home-manager switch` y requiere sudo; sin eso, las apps GUI de Nix pueden no tener aceleración.
 - `PACKS.md` es la fuente de verdad de la taxonomía de paquetes.
