@@ -18,7 +18,7 @@ hl.bind(mainMod .. " + M", hl.dsp.exec_cmd(music))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("discord"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + SHIFT + l", hl.dsp.exec_cmd("~/.config/hypr/scripts/panels.sh && hyprlock"))
+hl.bind(mainMod .. " + SHIFT + l", hl.dsp.exec_cmd("~/.local/bin/panels.sh && hyprlock"))
 
 -- Screenshots
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("hyprshot -m window output --clipboard-only"))

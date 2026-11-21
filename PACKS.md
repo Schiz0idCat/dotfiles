@@ -234,7 +234,7 @@ Opcionales según uso:
 
 > TeX Live es modular en Arch. Hoy ocupa ~700 MB; con el mínimo se baja a ~125 MB.
 >
-> En el módulo Nix actual se instala `texlive.combined.scheme-basic` + `biber`. Si necesitás español o matemática, agregá `collection-langspanish`/`collection-mathscience` con `texlive.combine`.
+> En el módulo Nix actual se instala `texlive.combine` con `scheme-basic`, `latex`, `latexrecommended`, `collection-langspanish` y `biber`.
 
 ### `dev/language-tools/cross`
 
@@ -394,7 +394,7 @@ No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto ne
 | Paquete | ¿Obligatorio? | Notas |
 |---|---|---|
 | `pipewire` | **Sí** | núcleo; lo requieren portales, Qt6, WirePlumber, etc. |
-| `wireplumber` | **Sí** | session manager; configs versionadas en `assets/wireplumber/` |
+| `wireplumber` | **Sí** | session manager; configs versionadas en `files/wireplumber/` |
 | `pipewire-pulse` | **Sí** | compatibilidad PulseAudio; lo usan Firefox, mpv, OBS, Zoom, etc. |
 | `libpulse` | **Sí** | librería cliente; la requieren muchísimas apps |
 | `pipewire-jack` | **Sí, por dependencias** | lo requieren `mpv`, `obs-studio`, `waybar`, `ffmpeg`, `portaudio` |
@@ -402,7 +402,7 @@ No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto ne
 | `pavucontrol` | Recomendado | en `daily`; tenés configuración propia |
 
 
-> Las configs de WirePlumber (`50-alsa-acp.conf`, `51-disable-acp-hda.lua`) están versionadas en `assets/wireplumber/` y se instalan con Home Manager.
+> Las configs de WirePlumber (`50-alsa-acp.conf`, `51-disable-acp-hda.lua`) están versionadas en `files/wireplumber/` y se instalan con Home Manager.
 
 ### Bluetooth
 
@@ -613,7 +613,11 @@ No limpiar a ciegas: algunos pueden ser dependencias de paquetes AUR.
 - LaTeX reducido a un mínimo recomendado, con colecciones opcionales.
 - `networkmanager` + `iwd`: iwd principal; NetworkManager con backend iwd para la universidad.
 - `iptables` conservado por dependencia de `iproute2`.
-- Configs de WirePlumber movidas a `assets/wireplumber/` y gestionadas por Home Manager.
+- Configs de WirePlumber movidas a `files/wireplumber/` y gestionadas por Home Manager.
 - Java de Neovim actualizado a `/usr/lib/jvm/default` (java-25).
 - `bootstrap/pacman-base.txt` reducido a delta; bootstrap con `chsh`, `--now` y `system-manager build` previo.
 - `mpv/input.conf` vacío eliminado.
+- Scripts de Hyprland envueltos con `makeWrapper` y dependencias declaradas.
+- Archivos de texto unificados en `files/` (`zsh`, `wireplumber`, `system`).
+- Agregado `bootstrap/restore-etc.sh` para restaurar backups de `/etc`.
+- LaTeX con `collection-langspanish` mediante `texlive.combine`.

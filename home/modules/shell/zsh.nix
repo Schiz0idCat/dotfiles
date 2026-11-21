@@ -32,7 +32,7 @@
 
     syntaxHighlighting.enable = true;
 
-    initContent = builtins.readFile ../../../terminal/zsh/init.zsh;
+    initContent = builtins.readFile ../../../files/zsh/init.zsh;
 
     history = {
       size = 5000;
@@ -47,5 +47,5 @@
     };
   };
 
-  xdg.configFile."zsh/aliases.zsh".source = ../../../terminal/zsh/aliases.zsh;
+  xdg.configFile."zsh/aliases.zsh".source = ../../../files/zsh/aliases.zsh;
 }

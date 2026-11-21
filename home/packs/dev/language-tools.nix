@@ -24,8 +24,10 @@
       nodejs
       jdk
 
-      # LaTeX mínimo. Las colecciones opcionales se agregan cuando hagan falta.
-      texlive.combined.scheme-basic
+      # LaTeX mínimo con soporte de español.
+      (texlive.combine {
+        inherit (texlive) scheme-basic latex latexrecommended collection-langspanish;
+      })
       biber
 
       # Cross-compile: descomentar cuando se use.

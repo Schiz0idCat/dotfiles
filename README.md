@@ -16,9 +16,16 @@ Este repo pasó de un instalador bash a una configuración declarativa con **Nix
   sudo systemctl enable greetd
   ```
 - Red: **iwd** como Wi-Fi principal. `NetworkManager` queda instalado y apagado; cuando lo levantes para la universidad usa iwd como backend. `systemd-networkd` sigue activo: si NetworkManager se pelea por la interfaz, hay que parar networkd mientras lo uses.
+  ```bash
+  sudo systemctl stop systemd-networkd
+  sudo systemctl start NetworkManager
+  # volver a iwd/networkd
+  sudo systemctl stop NetworkManager
+  sudo systemctl start systemd-networkd
+  ```
 - Packs: `core` siempre, `daily` activo, `dev`/`games`/`hacking` apagados.
-- Docker: solo cliente/plugins en `dev`; el daemon se resuelve aparte (rootless o manual).
-- Audio: las configs de WirePlumber ahora están versionadas en `assets/wireplumber/`.
+- Docker: solo cliente/plugins en `dev`; el daemon se resuelve aparte (rootless o manual con `dockerd`).
+- Audio: las configs de WirePlumber ahora están versionadas en `files/wireplumber/`.
 
 ## Comandos
 
@@ -42,6 +49,9 @@ home-manager rollback
 # Limpieza
 home-manager expire-generations '-14 days'
 nix-collect-garbage -d
+
+# Formato
+nix fmt
 ```
 
 Antes de evaluar el flake, los archivos nuevos tienen que estar trackeados por git:
@@ -59,6 +69,13 @@ sudo ./bootstrap/p0-system.sh
 ```
 
 El script valida `system-manager build`, respalda/remueve los `/etc` que va a tomar, aplica el switch, verifica greetd/NetworkManager y deshabilita SDDM. No reinicia solo.
+
+Si algo sale mal, los backups están en `/var/backups/nix-*` y se pueden restaurar con:
+
+```bash
+sudo ./bootstrap/restore-etc.sh --list
+sudo ./bootstrap/restore-etc.sh /var/backups/nix-p0-...
+```
 
 ## Activar/desactivar packs
 
@@ -91,7 +108,7 @@ Los dos scripts comparten `bootstrap/lib.sh`: backup de `/etc`, validación/apli
 - Dolphin, Zotero y Zoom también quedan en pacman/AUR: Dolphin por KDE/KIO, Zotero por el Firefox ESR inseguro de nixpkgs y Zoom porque el paquete está roto. Para AUR hace falta `yay` u otro helper.
 - Steam queda fuera del bootstrap porque requiere `multilib`; se instala a mano después de habilitarlo.
 - system-manager solo toca `/etc` y systemd. `/boot` y systemd-boot quedan manuales.
-- Los scripts de Hyprland se instalan en `~/.local/bin` y también quedan dentro de `~/.config/hypr/scripts` para Hyprlock/Hypridle.
-- Las configs de WirePlumber se instalan desde `assets/wireplumber/`.
+- Los scripts de Hyprland se instalan como wrappers en `~/.local/bin`, con sus dependencias declaradas; Hyprlock/Hypridle usan esos wrappers.
+- Las configs de WirePlumber se instalan desde `files/wireplumber/`.
 - Home Manager en Arch avisa que falta el setup de GPU para paquetes Nix. El script aparece en la salida de `home-manager switch` y requiere sudo; sin eso, las apps GUI de Nix pueden no tener aceleración.
 - `PACKS.md` es la fuente de verdad de la taxonomía de paquetes.

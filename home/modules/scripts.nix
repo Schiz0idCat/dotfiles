@@ -1,34 +1,38 @@
 {
+  pkgs,
   ...
 }:
+let
+  scripts = pkgs.callPackage ../../pkgs/hypr-scripts.nix { };
+in
 {
   home.file = {
-    ".local/bin/hypr-panels" = {
-      source = ../../hypr/scripts/panels.sh;
+    ".local/bin/panels.sh" = {
+      source = "${scripts}/bin/panels.sh";
       executable = true;
     };
-    ".local/bin/hypr-power" = {
-      source = ../../hypr/scripts/power.sh;
+    ".local/bin/power.sh" = {
+      source = "${scripts}/bin/power.sh";
       executable = true;
     };
-    ".local/bin/hypr-player" = {
-      source = ../../hypr/scripts/player.sh;
+    ".local/bin/player.sh" = {
+      source = "${scripts}/bin/player.sh";
       executable = true;
     };
-    ".local/bin/hypr-bluetooth" = {
-      source = ../../hypr/scripts/bluetooth.sh;
+    ".local/bin/bluetooth.sh" = {
+      source = "${scripts}/bin/bluetooth.sh";
       executable = true;
     };
-    ".local/bin/hypr-network" = {
-      source = ../../hypr/scripts/network.sh;
+    ".local/bin/network.sh" = {
+      source = "${scripts}/bin/network.sh";
       executable = true;
     };
     ".local/bin/hdmi-audio" = {
-      source = ../../extras/scripts/hdmi-audio.sh;
+      source = "${scripts}/bin/hdmi-audio";
       executable = true;
     };
     ".local/bin/work_flow" = {
-      source = ../../terminal/kitty/scripts/work_flow.sh;
+      source = "${scripts}/bin/work_flow";
       executable = true;
     };
   };

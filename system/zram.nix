@@ -3,5 +3,5 @@
 }:
 {
   environment.etc."systemd/zram-generator.conf".source =
-    ./files/systemd/zram-generator.conf;
+    ../files/system/systemd/zram-generator.conf;
 }
