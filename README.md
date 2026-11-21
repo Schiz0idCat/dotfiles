@@ -50,6 +50,16 @@ Antes de evaluar el flake, los archivos nuevos tienen que estar trackeados por g
 git add flake.nix flake.lock packs.nix home system bootstrap assets PACKS.md README.md
 ```
 
+## P0: aplicar system-manager y cambiar el login
+
+Con Home Manager ya activo, el resto de P0 se hace con:
+
+```bash
+sudo ./bootstrap/p0-system.sh
+```
+
+El script valida `system-manager build`, respalda/remueve los `/etc` que va a tomar, aplica el switch, verifica greetd/NetworkManager y deshabilita SDDM. No reinicia solo.
+
 ## Activar/desactivar packs
 
 Editar `packs.nix`:
