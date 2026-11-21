@@ -26,13 +26,11 @@
       }
       {
         name = "fzf-tab";
-        src = "${pkgs.zsh-fzf-tab}/share/zsh-fzf-tab";
-      }
-      {
-        name = "zsh-syntax-highlighting";
-        src = "${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting";
+        src = "${pkgs.zsh-fzf-tab}/share/fzf-tab";
       }
     ];
+
+    syntaxHighlighting.enable = true;
 
     initContent = builtins.readFile ../../terminal/zsh/init.zsh;
 
@@ -79,6 +77,12 @@
   ];
 
   home.sessionVariables = {
+    XDG_CONFIG_HOME = config.xdg.configHome;
+    XDG_CACHE_HOME = config.xdg.cacheHome;
+    XDG_DATA_HOME = config.xdg.dataHome;
+    XDG_STATE_HOME = config.xdg.stateHome;
+    XDG_MUSIC_DIR = "${config.home.homeDirectory}/Music";
+
     EDITOR = "nvim";
     TERMINAL = "kitty";
     XCURSOR_THEME = "capitaine-cursors";
