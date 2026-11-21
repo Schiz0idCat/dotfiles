@@ -83,6 +83,8 @@ Y volver a ejecutar `home-manager switch`.
 
 **Revisarlo antes de ejecutarlo**, especialmente la parte que mueve archivos de `/etc`. No está pensado para correrlo en el sistema actual.
 
+Los dos scripts comparten `bootstrap/lib.sh`: backup de `/etc`, validación/aplicación de system-manager, cambio de login y setup de GPU. También dejan `experimental-features` en `/etc/nix/nix.conf`.
+
 ## Notas
 
 - Hyprland, portal, Waybar, Wofi, SwayNC, Kitty, zsh, Neovim y Steam siguen en pacman por acoplamiento al sistema. Nix gestiona su configuración.

@@ -39,7 +39,7 @@ Documento para revisar la taxonomía y anotar cambios, dudas y pedidos antes de 
 | `hyprlock` | D/P | |
 | `hyprpaper` | D/P | |
 | `hyprsunset` | D/P | |
-| `hyprshot` | D/P | |
+| `hyprshot` | D/P | en Nix, con `grim`/`slurp`/`wl-clipboard` |
 | `xdg-desktop-portal-hyprland` | D/P | portal; también puede ir en `system` |
 | `waybar` | D/P | |
 | `wofi` | D/P | |
@@ -233,6 +233,8 @@ Opcionales según uso:
 | `texlive-plaingeneric` | P | paquetes genéricos |
 
 > TeX Live es modular en Arch. Hoy ocupa ~700 MB; con el mínimo se baja a ~125 MB.
+>
+> En el módulo Nix actual se instala `texlive.combined.scheme-basic` + `biber`. Si necesitás español o matemática, agregá `collection-langspanish`/`collection-mathscience` con `texlive.combine`.
 
 ### `dev/language-tools/cross`
 
@@ -252,8 +254,8 @@ No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto ne
 | `git-filter-repo` | P | reescribir historia de Git |
 | `lazygit` | D/P | |
 | `github-cli` | D/P | |
-| `dbeaver` | P | |
-| `code` | P | |
+| `dbeaver-bin` | P | en Nix: `dbeaver-bin` |
+| `code` | P | en Nix: `vscode` |
 | `opencode` | P | |
 | `openssh` | P | cliente SSH; movido desde `core` |
 
@@ -480,7 +482,7 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 - [x] `git`, `git-filter-repo`
 - [x] `biber` y TeX Live
 - [x] `mingw-w64-gcc`, `rlwrap`
-- [x] `dbeaver`, `code`, `opencode`
+- [x] `dbeaver-bin`, `code`, `opencode`
 
 ### Herramientas de hacking ya instaladas (referencia, no declaración)
 

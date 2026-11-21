@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -15,7 +16,7 @@
     ./modules/wm.nix
     ./modules/apps.nix
     ./modules/audio.nix
-    ./modules/shell.nix
+    ./modules/shell
     ./modules/fonts.nix
     ./modules/cursor.nix
     ./modules/scripts.nix
@@ -30,7 +31,16 @@
 
   programs.home-manager.enable = true;
 
-  nixpkgs.config.allowUnfree = true;
+  nixpkgs.config.allowUnfreePredicate =
+    pkg:
+    builtins.elem (lib.getName pkg) [
+      "brave"
+      "discord"
+      "discord-unwrapped"
+      "obsidian"
+      "spotify"
+      "vscode"
+    ];
 
   # Neovim queda intencionalmente fuera de Nix:
   # su paquete y sus plugins se manejan con vim.pack/Mason.

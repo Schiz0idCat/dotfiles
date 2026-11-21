@@ -1,73 +1,8 @@
 {
   config,
-  pkgs,
   ...
 }:
 {
-  programs.zsh = {
-    enable = true;
-    enableCompletion = true;
-    dotDir = "${config.xdg.configHome}/zsh";
-
-    oh-my-zsh = {
-      enable = true;
-      plugins = [
-        "git"
-        "sudo"
-        "copyfile"
-      ];
-      theme = "";
-    };
-
-    plugins = [
-      {
-        name = "zsh-autosuggestions";
-        src = "${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions";
-      }
-      {
-        name = "fzf-tab";
-        src = "${pkgs.zsh-fzf-tab}/share/fzf-tab";
-      }
-    ];
-
-    syntaxHighlighting.enable = true;
-
-    initContent = builtins.readFile ../../terminal/zsh/init.zsh;
-
-    history = {
-      size = 5000;
-      save = 5000;
-      path = "${config.xdg.stateHome}/zsh/.zsh_history";
-      append = true;
-      share = true;
-      ignoreSpace = true;
-      ignoreAllDups = true;
-      saveNoDups = true;
-      findNoDups = true;
-    };
-  };
-
-  programs.fzf = {
-    enable = true;
-    enableZshIntegration = true;
-  };
-
-  programs.zoxide = {
-    enable = true;
-    enableZshIntegration = true;
-    options = [
-      "--cmd"
-      "cd"
-    ];
-  };
-
-  programs.oh-my-posh = {
-    enable = true;
-    configFile = ../../terminal/ohmyposh/ohmyposhrc.toml;
-  };
-
-  xdg.configFile."zsh/aliases.zsh".source = ../../terminal/zsh/aliases.zsh;
-
   home.sessionPath = [
     "${config.home.homeDirectory}/.local/bin"
     "${config.xdg.dataHome}/cargo/bin"

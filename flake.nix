@@ -35,5 +35,7 @@
       systemConfigs.arch = system-manager.lib.makeSystemConfig {
         modules = [ ./system/arch.nix ];
       };
+
+      formatter.x86_64-linux = nixpkgs.legacyPackages.${system}.nixfmt;
     };
 }
