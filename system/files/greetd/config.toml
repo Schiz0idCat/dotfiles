@@ -1,0 +1,6 @@
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --theme 'container=black;border=blue;prompt=orange;input=orange;time=yellow;action=cyan;button=yellow;text=white;greet=orange' --cmd /etc/greetd/start-hyprland"
+user = "greeter"

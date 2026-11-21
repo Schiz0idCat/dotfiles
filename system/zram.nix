@@ -2,7 +2,6 @@
   ...
 }:
 {
-  environment.etc."systemd/zram-generator.conf".text = ''
-    [zram0]
-  '';
+  environment.etc."systemd/zram-generator.conf".source =
+    ./files/systemd/zram-generator.conf;
 }

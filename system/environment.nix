@@ -2,8 +2,5 @@
   ...
 }:
 {
-  environment.etc."environment".text = ''
-    XCURSOR_THEME=capitaine-cursors
-    XCURSOR_SIZE=32
-  '';
+  environment.etc."environment".source = ./files/environment;
 }
