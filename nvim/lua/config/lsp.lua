@@ -14,7 +14,7 @@ vim.lsp.enable({
 
 -- enviroment variables
 -- java
-vim.uv.os_setenv("JAVA_HOME", "/usr/lib/jvm/java-24-openjdk")
+vim.uv.os_setenv("JAVA_HOME", "/usr/lib/jvm/default")
 
 -- dinamic diagnostics
 vim.diagnostic.config({

@@ -1,7 +1,7 @@
 #!/bin/sh
 
-. ~/dotfiles/hypr/colors/colors-hyprlock.sh
-. ~/dotfiles/hypr/sizes/sizes-hyprlock.sh
+. "$HOME/.config/hypr/colors/colors-hyprlock.sh"
+. "$HOME/.config/hypr/sizes/sizes-hyprlock.sh"
 
 cache_dir="$HOME"/.cache/hyprlock-cache
 [ ! -d "$cache_dir" ] && mkdir -p "$cache_dir"	# Make cache directory if it's not there

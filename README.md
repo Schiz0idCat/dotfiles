@@ -1,0 +1,84 @@
+# Dotfiles + Nix (Arch Linux)
+
+Este repo pasó de un instalador bash a una configuración declarativa con **Nix**:
+
+- **Home Manager standalone** para el userland, dotfiles y packs.
+- **system-manager** para archivos de `/etc` y unidades systemd.
+- **Arch Linux + pacman** para el sistema base (kernel, drivers, bootloader, servicios).
+- **Neovim queda independiente**: su paquete y plugins no se gestionan con Nix.
+
+## Estado actual
+
+- Bootloader: **systemd-boot** (no GRUB). El tema GRUB del repo no se usa.
+- Login objetivo: **greetd + tuigreet**. Hoy el sistema sigue entrando por `sddm`; para cambiarlo:
+  ```bash
+  sudo systemctl disable sddm
+  sudo systemctl enable greetd
+  ```
+- Red: **iwd** como Wi-Fi principal. `NetworkManager` queda instalado y apagado; cuando lo levantes para la universidad usa iwd como backend. `systemd-networkd` sigue activo: si NetworkManager se pelea por la interfaz, hay que parar networkd mientras lo uses.
+- Packs: `core` siempre, `daily` activo, `dev`/`games`/`hacking` apagados.
+- Docker: solo cliente/plugins en `dev`; el daemon se resuelve aparte (rootless o manual).
+- Audio: las configs de WirePlumber ahora están versionadas en `assets/wireplumber/`.
+
+## Comandos
+
+```bash
+# Home Manager
+nix run github:nix-community/home-manager/master -- switch --flake .#demian@arch -b backup
+
+# system-manager: validar sin tocar /etc
+sudo nix run github:numtide/system-manager -- build --flake .#arch
+
+# system-manager
+sudo nix run github:numtide/system-manager -- switch --flake .#arch --sudo
+
+# Rollback de Home Manager
+home-manager generations
+home-manager rollback
+
+# system-manager todavía no tiene rollback: hacer backup de /etc antes de un switch.
+# Para desactivar lo aplicado: sudo nix run github:numtide/system-manager -- deactivate
+
+# Limpieza
+home-manager expire-generations '-14 days'
+nix-collect-garbage -d
+```
+
+Antes de evaluar el flake, los archivos nuevos tienen que estar trackeados por git:
+
+```bash
+git add flake.nix flake.lock packs.nix home system bootstrap assets PACKS.md README.md
+```
+
+## Activar/desactivar packs
+
+Editar `packs.nix`:
+
+```nix
+{
+  my.enabledPacks = [
+    "daily"
+    # "dev"
+    # "games"
+    # "hacking"
+  ];
+}
+```
+
+Y volver a ejecutar `home-manager switch`.
+
+## Bootstrap en una Arch nueva
+
+`bootstrap/arch.sh` instala la lista delta de `bootstrap/pacman-base.txt` con `pacman -S --needed` (sin hacer un upgrade completo), cambia el shell a zsh, arranca `nix-daemon`/iwd/Bluetooth, activa flakes, valida `system-manager build`, hace backup de los archivos de `/etc` que system-manager va a tomar y recién ahí aplica Home Manager + system-manager.
+
+**Revisarlo antes de ejecutarlo**, especialmente la parte que mueve archivos de `/etc`. No está pensado para correrlo en el sistema actual.
+
+## Notas
+
+- Hyprland, portal, Waybar, Wofi, SwayNC, Kitty, zsh, Neovim y Steam siguen en pacman por acoplamiento al sistema. Nix gestiona su configuración.
+- Dolphin, Zotero y Zoom también quedan en pacman/AUR: Dolphin por KDE/KIO, Zotero por el Firefox ESR inseguro de nixpkgs y Zoom porque el paquete está roto. Para AUR hace falta `yay` u otro helper.
+- Steam queda fuera del bootstrap porque requiere `multilib`; se instala a mano después de habilitarlo.
+- system-manager solo toca `/etc` y systemd. `/boot` y systemd-boot quedan manuales.
+- Los scripts de Hyprland se instalan en `~/.local/bin` y también quedan dentro de `~/.config/hypr/scripts` para Hyprlock/Hypridle.
+- Las configs de WirePlumber se instalan desde `assets/wireplumber/`.
+- `PACKS.md` es la fuente de verdad de la taxonomía de paquetes.

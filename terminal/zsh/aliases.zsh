@@ -48,4 +48,4 @@ alias py-venv-on='[ -d .venv ] || python -m venv .venv; source .venv/bin/activat
 alias py-venv-off='deactivate'
 
 #=====> MY PROGRAMS <=====#
-alias wf="~/dotfiles/terminal/kitty/scripts/work_flow.sh"
+alias wf="~/.local/bin/work_flow"

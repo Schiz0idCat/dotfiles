@@ -1,6 +1,6 @@
 #!/bin/sh
 
-. ~/dotfiles/hypr/colors/colors-hyprlock.sh
+. "$HOME/.config/hypr/colors/colors-hyprlock.sh"
 percentage() {
 	if [ "$desktop" -eq "1" ]; then
 		echo "<span>  </span>"

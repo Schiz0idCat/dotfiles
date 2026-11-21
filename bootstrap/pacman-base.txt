@@ -1,0 +1,33 @@
+# Paquetes de sistema que Nix no maneja.
+# Es un delta: no incluye kernel, bootloader, systemd, pacman,
+# firmware ni dependencias que ya vienen con Arch/archinstall.
+base-devel
+git
+nix
+networkmanager
+iwd
+bluez
+bluez-utils
+pipewire
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+wireplumber
+zram-generator
+greetd
+greetd-tuigreet
+hyprland
+hypridle
+hyprlock
+hyprpaper
+hyprsunset
+xdg-desktop-portal-hyprland
+waybar
+wofi
+swaync
+kitty
+zsh
+neovim
+dolphin
+qt5-wayland
+qt6-wayland

@@ -1,0 +1,28 @@
+{
+  pkgs,
+  ...
+}:
+{
+  home.packages = with pkgs; [
+    bat
+    fd
+    fzf
+    lsd
+    zoxide
+    btop
+    ncdu
+    brightnessctl
+    curl
+    wget
+    p7zip
+    unzip
+    jq
+    imagemagick
+    playerctl
+    hyprshot
+    grim
+    slurp
+    wl-clipboard
+    vim
+  ];
+}

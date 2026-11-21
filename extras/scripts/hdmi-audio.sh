@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 # This script dynamically switches the audio output between the internal
 # audio (analog) and HDMI output on your system.

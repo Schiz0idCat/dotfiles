@@ -22,12 +22,8 @@ return {
                 updateBuildConfiguration = "interactive",
                 runtimes = {
                     {
-                        name = "JavaSE-11",
-                        path = "/usr/lib/jvm/java-11-openjdk",
-                    },
-                    {
-                        name = "JavaSE-24",
-                        path = "/usr/lib/jvm/java-24-openjdk",
+                        name = "JavaSE-25",
+                        path = "/usr/lib/jvm/default",
                     },
                 },
             },
