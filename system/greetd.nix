@@ -7,8 +7,8 @@
     mode = "0755";
     text = ''
       #!/bin/sh
-      export PATH="$HOME/.nix-profile/bin:$HOME/.local/state/nix/profiles/home-manager/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
-      export XDG_DATA_DIRS="$HOME/.local/share:$HOME/.nix-profile/share:/usr/local/share:/usr/share"
+      export PATH="$HOME/.local/state/nix/profile/bin:$HOME/.nix-profile/bin:$HOME/.local/state/nix/profiles/home-manager/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+      export XDG_DATA_DIRS="$HOME/.local/share:$HOME/.local/state/nix/profile/share:$HOME/.nix-profile/share:/usr/local/share:/usr/share"
       export XDG_CURRENT_DESKTOP=Hyprland
       export XDG_SESSION_DESKTOP=Hyprland
       export XDG_SESSION_TYPE=wayland
