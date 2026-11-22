@@ -20,6 +20,15 @@ git diff --check
 git diff --cached --check
 echo "    OK"
 
+echo "==> Documentación"
+for doc in README.md INSTALL.md ARCHITECTURE.md PACKS.md TROUBLESHOOTING.md CHANGELOG.md; do
+  if [[ ! -f "${doc}" ]]; then
+    echo "    FALTA ${doc}" >&2
+    exit 1
+  fi
+  echo "    OK ${doc}"
+done
+
 echo "==> Flake"
 "${NIX[@]}" flake check --no-build
 

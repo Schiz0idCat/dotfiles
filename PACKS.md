@@ -1,6 +1,6 @@
-# Packs de paquetes — documento de trabajo
+# Packs de paquetes
 
-Documento para revisar la taxonomía y anotar cambios, dudas y pedidos antes de escribir el `flake.nix`.
+Documento de referencia de la taxonomía: qué paquete va en cada pack, de dónde sale y por qué. Para aplicar un cambio, editar `packs.nix` o el módulo del pack y registrar el cambio en [`CHANGELOG.md`](CHANGELOG.md).
 
 **Leyenda de origen**
 
@@ -8,7 +8,7 @@ Documento para revisar la taxonomía y anotar cambios, dudas y pedidos antes de 
 - `P` = instalado como paquete explícito de pacman
 - `A` = instalado desde AUR (foreign)
 - `G` = instalado fuera de pacman (por ejemplo, `go install`)
-- `N` = todavía no está en el repo; candidato a agregar
+- `N` = nuevo respecto de los dotfiles originales; puede estar ya declarado en un pack
 - `S` = capa de sistema; no va en packs de usuario
 
 > `hacking` queda **solo con categorías**, sin paquetes declarados por ahora.
@@ -385,9 +385,9 @@ No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto ne
 
 > El cliente SSH está en `dev.tools`; el servidor SSH no se declara.
 >
-> `iwd` es el Wi-Fi principal. NetworkManager queda instalado y apagado; cuando se use para la universidad, usa iwd como backend. `systemd-networkd` sigue activo para la configuración IP: si NetworkManager se pelea por la interfaz, hay que parar networkd mientras se use.
+> `iwd` es el Wi-Fi principal. En modo casa, `systemd-networkd` entrega la configuración IP. En modo universidad, NetworkManager usa iwd como backend. Para alternar de forma persistente, usar `bootstrap/net-mode.sh`; no levantar los dos servicios a mano.
 >
-> No correr `iwd` y NetworkManager peleando por la misma interfaz. Configurar NetworkManager con `wifi.backend=iwd` y usarlo solo cuando haga falta.
+> Las configuraciones `20-ethernet/wlan/wwan.network` están versionadas en `etc/systemd/network/` y las gestiona system-manager.
 >
 > Se retira `tailscale` (estaba enabled pero stopped).
 
@@ -439,7 +439,7 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 | Paquete | Origen | Notas |
 |---|---|---|
 | `webkit2gtk-4.1` | P | dependencia de apps |
-| `yay` | A/S | bootstrap de AUR; no lo necesita Nix |
+| `yay` | A/S | helper de AUR; solo se usa para Zotero/Zoom, no lo declara Nix |
 
 ---
 
@@ -467,7 +467,7 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 | `appmenu-gtk-module` | menú global GTK no usado |
 | `alsa-utils` | opcional; no hay configs |
 | `gst-plugin-pipewire` | dependencia de rustdesk |
-| `sof-firmware` | a probar sin él; se reinstala si falla audio/mic |
+| `sof-firmware` | retirado; micrófono probado; falta probar salida de audio |
 | `lutris`, `heroic`, `prismlauncher`, `mangohud`, `gamemode`, `retroarch`, `dolphin-emu`, `rpcs3`, `cemu`, `bottles` | candidatos de games descartados |
 | `daggerfall-unity-bin` | juego individual; fuera del pack |
 | `minecraft-launcher` | fuera del pack; GOG/Steam son los elegidos |
@@ -489,9 +489,11 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 - [x] `git`, `git-filter-repo`
 - [x] `biber` y TeX Live
 - [x] `mingw-w64-gcc`, `rlwrap`
-- [x] `dbeaver-bin`, `code`, `opencode`
+- [x] `dbeaver-bin`, `vscode` (comando `code`), `opencode`
 
 ### Herramientas de hacking ya instaladas (referencia, no declaración)
+
+Lista de referencia; puede haber cambiado. Verificar con `pacman -Q <paquete>` antes de asumir que sigue instalado.
 
 `nmap`, `masscan`, `sqlmap`, `whatweb`, `wpscan`, `hydra`, `tcpdump`, `wireshark-qt`, `exploitdb`, `netexec`, `smbmap`, `joomscan`, `caido-desktop`, `arp-scan`, `sshpass`, `sslscan`, `openbsd-netcat`, `inetutils`, `iptables`, y `ffuf` instalado con `go install` en `~/.local/share/go/bin`.
 
@@ -524,7 +526,7 @@ No limpiar a ciegas: algunos pueden ser dependencias no declaradas de paquetes A
 - **`biber`**: procesador de bibliografía para `biblatex`; necesario solo si usás `biblatex`.
 - **LaTeX**: Arch lo divide en colecciones. No hace falta tener todo; ver la sección `dev/language-tools/latex`.
 - **Docker (3 paquetes)**: `docker` = motor + CLI; `docker-buildx` = builds multi-arquitectura; `docker-compose` = Compose v2. Solo `docker` es imprescindible; los otros son extras.
-- **`sof-firmware`**: firmware para el DSP de audio de Intel (Sound Open Firmware). Algunos portátiles lo necesitan; en tu caso el audio usa el driver clásico. Se retira y se prueba.
+- **`sof-firmware`**: firmware para el DSP de audio de Intel (Sound Open Firmware). Algunos portátiles lo necesitan; en este equipo el audio usa el driver clásico. Se retiró y el micrófono funciona; falta probar la salida de audio.
 - **`reflector`**: actualiza la lista de servidores (mirrors) de pacman. Se queda.
 - **`zram-generator`**: crea swap comprimida en RAM. En 8 GB es útil; se queda.
 - **`hplip`**: drivers/herramientas de impresoras HP. Se queda.
@@ -549,20 +551,19 @@ No limpiar a ciegas: algunos pueden ser dependencias no declaradas de paquetes A
 | `hyprland` (config) | `xdg.configFile` (el binario sigue en pacman) |
 | `systemd-boot` | manual; `/boot` no se gestiona desde Nix |
 | `greetd` | system-manager |
-| `yay` | no hace falta con Nix |
+| `yay` | no va en packs; se usa solo para AUR (Zotero, Zoom) |
 | `hydra` (cracker) | `thc-hydra` |
 
 ---
 
-## Decisiones pendientes
+## Decisiones y pendientes
 
 ### Aplicadas
 
 - [x] Rust: `rustc` + `cargo`; `rustup` retirado.
 - [x] PostgreSQL: no se instala; se maneja por proyecto, sin Nix.
 - [x] `ttf-ms-fonts`: eliminado.
-- [x] `sof-firmware`: se retira y se prueba; si falla audio/mic, se reinstala.
-- [x] Micrófono sin `sof-firmware`: probado; captura audio (media -40.8 dB, pico -29 dB).
+- [x] `sof-firmware`: retirado; micrófono probado (media -40.8 dB, pico -29 dB). Falta probar la salida de audio.
 - [x] `daily`: activo por diseño.
 - [x] `hplip`: se queda.
 - [x] Huérfanos de pacman: no se limpian; hay formateo previsto.
@@ -578,71 +579,16 @@ No limpiar a ciegas: algunos pueden ser dependencias no declaradas de paquetes A
 
 ---
 
-## Peticiones / cambios
+## Cómo registrar un cambio
 
-> Escribí acá las modificaciones, altas, bajas o dudas. Después las aplico al `flake.nix`.
+1. Editar `packs.nix` o el módulo del pack correspondiente.
+2. Actualizar la tabla de este documento si cambia la taxonomía.
+3. Registrar el cambio en [`CHANGELOG.md`](CHANGELOG.md).
 
-### Altas
-
-- [ ]
-
-### Bajas
-
-- [ ]
-
-### Cambios de categoría
-
-- [ ]
-
-### Dudas
-
-- [ ]
-
-### Otros pedidos
-
-- [ ]
+Para altas, bajas o dudas grandes, conviene anotarlas primero en una rama y no dejar secciones de borrador acá.
 
 ---
 
-## Historial de cambios aplicados
+## Historial
 
-- `dolphin` movido de `core` a `daily`.
-- `vim` agregado a `core`.
-- `openssh` movido a `dev.tools`.
-- `pavucontrol` movido a `daily`.
-- `obs-studio` movido a Productividad.
-- `yt-dlp`, `ani-cli`, `rustdesk`, `shotcut`, `translate-shell` retirados.
-- `python-termcolor`, `eclipse-clp`, `coin-or-mp` retirados.
-- `postgresql` retirado; se maneja por proyecto, sin Nix.
-- `rustup` reemplazado por `rustc` + `cargo`.
-- `ttf-ms-fonts` retirado.
-- `tailscale` retirado.
-- `sddm` y tema SDDM retirados; login con `greetd` + `tuigreet`.
-- Detectado que el bootloader real es systemd-boot; el tema GRUB no se usa y queda en el repo.
-- `plasma-desktop` retirado.
-- `docker`, `docker-buildx`, `docker-compose` movidos a `dev/containers`.
-- `hplip` y `cups` se conservan para impresión.
-- `blueman` y `bluez-obex` retirados; Bluetooth mínimo `bluez` + `bluez-utils`.
-- `appmenu-gtk-module` retirado.
-- `reflector` conservado; `zram-generator` conservado.
-- Audio reducido a `pipewire`, `wireplumber`, `pipewire-pulse`, `libpulse`, `pipewire-jack`, `pipewire-alsa`; `alsa-utils`, `gst-plugin-pipewire` y `sof-firmware` retirados/pendientes de prueba.
-- `games` reducido a `steam` y `minigalaxy`.
-- `dev` reorganizado en `language-tools/<lenguaje>`.
-- LaTeX reducido a un mínimo recomendado, con colecciones opcionales.
-- `networkmanager` + `iwd`: iwd principal; NetworkManager con backend iwd para la universidad.
-- `iptables` conservado por dependencia de `iproute2`.
-- Configs de WirePlumber movidas a `.config/wireplumber/` y gestionadas por Home Manager.
-- Java de Neovim actualizado a `/usr/lib/jvm/default` (java-25).
-- `bootstrap/pacman-base.txt` reducido a delta; bootstrap con `chsh`, `--now` y `system-manager build` previo.
-- `mpv/input.conf` vacío eliminado.
-- Scripts de Hyprland enlazados desde el repo a `~/.local/bin`; `work_flow` solo con `dev`.
-- Archivos de texto unificados en `.config/`, `.local/` y `etc/`, con symlinks directos al repo.
-- Agregado `bootstrap/restore-etc.sh` para restaurar backups de `/etc`.
-- LaTeX con `collection-langspanish` mediante `texliveSmall.withPackages`.
-- `bootstrap/pacman-base.txt` incluye `cups`, `hplip` y `reflector`, y `bootstrap/arch.sh` filtra comentarios/líneas vacías.
-- `bootstrap/arch.sh` ya no deshabilita `reflector.timer`; habilita CUPS y reflector.
-- `bootstrap/net-mode.sh` permite `status` sin root y persiste el modo elegido.
-- `bootstrap/arch.sh` y `p0-system.sh` ya no sugieren SDDM como fallback (no está instalado).
-- Configuraciones `20-ethernet/wlan/wwan.network` versionadas en `etc/systemd/network/` y gestionadas por system-manager.
-- Agregada `INSTALL.md` con la guía de reinstalación y prueba en VM.
-- `gcc` + `clang-tools` para evitar el choque de `bin/c++`; `clang` queda del sistema.
+El historial de cambios aplicados está en [`CHANGELOG.md`](CHANGELOG.md).

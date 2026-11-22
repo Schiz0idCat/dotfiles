@@ -7,15 +7,31 @@ Este repo pasó de un instalador bash a una configuración declarativa con **Nix
 - **Arch Linux + pacman** para el sistema base (kernel, drivers, bootloader, servicios).
 - **Neovim queda independiente**: su paquete y plugins no se gestionan con Nix.
 
+## Documentación
+
+- [`INSTALL.md`](INSTALL.md): instalación desde cero y prueba en VM.
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): decisiones, capas, symlinks, packs y cómo extender el repo.
+- [`PACKS.md`](PACKS.md): taxonomía de paquetes y decisiones.
+- [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md): diagnóstico y recuperación.
+- [`CHANGELOG.md`](CHANGELOG.md): historial de cambios relevantes.
+
 ## Estructura
 
-El repo refleja `$HOME` para todo lo que se enlaza:
+El repo refleja `$HOME` para lo que se enlaza y contiene el código que aplica esa configuración:
 
 ```text
-.config/    -> ~/.config
-.local/bin/ -> ~/.local/bin (archivo por archivo)
-.local/share/ -> ~/.local/share
-etc/        -> /etc (vía system-manager)
+.config/        -> ~/.config
+.local/bin/     -> ~/.local/bin (archivo por archivo)
+.local/share/   -> ~/.local/share
+etc/            -> /etc (solo archivos declarados en system/*.nix)
+
+bootstrap/      instalación, checks, red y restauración de /etc
+home/           módulos de Home Manager y packs
+lib/packs.nix   lista de packs válidos
+system/         módulos de system-manager
+packs.nix       packs activos
+flake.nix       entradas, Home Manager y system-manager
+flake.lock      versiones fijadas de las entradas
 ```
 
 Las configuraciones y scripts se enlazan al repo con `mkOutOfStoreSymlink`, así que editarlos no requiere `home-manager switch`.
@@ -24,13 +40,27 @@ Excepciones:
 
 - `~/.config/zsh`: Home Manager genera `.zshrc` y `.zshenv`; se enlazan solo `init.zsh` y `aliases.zsh`.
 - `~/.config/fontconfig`: Home Manager genera `fonts.conf`; se enlaza solo `conf.d/50-user.conf`.
-- `/etc`: system-manager no tiene un equivalente a `mkOutOfStoreSymlink`; `etc/` es la fuente, pero aplicar cambios requiere `system-manager switch`.
+- `/etc`: system-manager no tiene un equivalente a `mkOutOfStoreSymlink`; `etc/` es la fuente, pero aplicar cambios requiere `system-manager switch`. **No todo `/etc` está gestionado**: solo los archivos declarados en `system/*.nix`. El resto sigue siendo de Arch o se configura a mano.
+
+### Dónde editar cada cosa
+
+| Quiero cambiar… | Voy a… |
+|---|---|
+| Un paquete de usuario | `home/packs/<pack>/` |
+| Qué packs están activos | `packs.nix` |
+| Un dotfile | `.config/...` |
+| Un script | `.local/bin/...` |
+| Un archivo de `/etc` | `etc/...` + `system/*.nix` |
+| Un servicio o el login | `system/*.nix` |
+| El bootstrap o la red | `bootstrap/` |
+| La lista de packs válidos | `lib/packs.nix` |
 
 ## Estado actual
 
+- Rama de trabajo: **`nix-migration`**. `main` queda intacto hasta el merge.
 - Bootloader: **systemd-boot** (no GRUB). El tema GRUB viejo fue eliminado.
 - Login: **greetd + tuigreet** activo; SDDM eliminado.
-- Red: **iwd** como Wi-Fi principal. `NetworkManager` queda instalado y apagado; cuando lo levantes para la universidad usa iwd como backend. `systemd-networkd` sigue activo. Las configuraciones `20-ethernet/wlan/wwan.network` están versionadas en `etc/systemd/network/` y las gestiona system-manager. Para alternar entre modos, usar `bootstrap/net-mode.sh` (ver abajo); no levantar los dos servicios a mano.
+- Red: **iwd** como Wi-Fi principal. En este sistema `systemd-networkd` está activo y `NetworkManager` apagado; para la universidad, `net-mode.sh university` usa NetworkManager con backend iwd. Las configuraciones `20-ethernet/wlan/wwan.network` están versionadas en `etc/systemd/network/` y las gestiona system-manager. Para alternar, usar `bootstrap/net-mode.sh`; no levantar los dos servicios a mano.
 - Packs actuales: `core` siempre, `daily` + `dev` + `games` activos; `hacking` apagado.
 - Docker: solo cliente/plugins en `dev`; el daemon se resuelve aparte (rootless o manual con `dockerd`).
 - Audio: las configs de WirePlumber ahora están versionadas en `.config/wireplumber/`.
@@ -52,7 +82,7 @@ sudo nix run .#system-manager -- switch --flake .#arch --sudo
 
 # Rollback de Home Manager
 home-manager generations
-home-manager rollback
+home-manager switch --rollback
 
 # system-manager todavía no tiene rollback: hacer backup de /etc antes de un switch.
 # Para desactivar lo aplicado: sudo nix run .#system-manager -- deactivate
@@ -68,10 +98,12 @@ nix fmt
 Antes de evaluar el flake, los archivos nuevos tienen que estar trackeados por git:
 
 ```bash
-git add .config .local etc flake.nix flake.lock packs.nix lib home system bootstrap PACKS.md README.md INSTALL.md
+git add .config .local etc flake.nix flake.lock packs.nix lib home system bootstrap ./*.md
 ```
 
 ## P0: aplicar system-manager y cambiar el login
+
+Esta sección es para un **sistema Arch ya existente** con Home Manager activo. En una instalación nueva, usar `bootstrap/arch.sh` (ver [`INSTALL.md`](INSTALL.md)).
 
 Con Home Manager ya activo, el resto de P0 se hace con:
 
@@ -117,11 +149,13 @@ Y volver a ejecutar `home-manager switch`.
 
 ## Bootstrap en una Arch nueva
 
-`bootstrap/arch.sh` instala la lista delta de `bootstrap/pacman-base.txt` con `pacman -S --needed` (sin hacer un upgrade completo), cambia el shell a zsh, arranca `nix-daemon`/iwd/Bluetooth/CUPS, habilita reflector, activa flakes, valida `system-manager build`, hace backup de los archivos de `/etc` que system-manager va a tomar y recién ahí aplica Home Manager + system-manager.
+`bootstrap/arch.sh` instala la lista delta de `bootstrap/pacman-base.txt` con `pacman -S --needed` (sin hacer un upgrade completo), cambia el shell a zsh, habilita `nix-daemon`, iwd, Bluetooth, CUPS, reflector y greetd, activa flakes, valida `system-manager build`, hace backup de los archivos de `/etc` que system-manager va a tomar y recién ahí aplica Home Manager + system-manager.
+
+No fuerza el modo de red: deja iwd habilitado y respeta lo que haya configurado `archinstall`. Para pasar a iwd + systemd-networkd, ejecutar `sudo ./bootstrap/net-mode.sh home` después del bootstrap (ver [`INSTALL.md`](INSTALL.md)).
 
 **Revisarlo antes de ejecutarlo**, especialmente la parte que mueve archivos de `/etc`. No está pensado para correrlo en el sistema actual.
 
-Los dos scripts comparten `bootstrap/lib.sh`: backup de `/etc`, validación/aplicación de system-manager, cambio de login y setup de GPU. También dejan `experimental-features` en `/etc/nix/nix.conf`.
+`bootstrap/arch.sh` y `bootstrap/p0-system.sh` comparten `bootstrap/lib.sh`: backup de `/etc`, validación/aplicación de system-manager, cambio de login y setup de GPU. También dejan `experimental-features` en `/etc/nix/nix.conf`.
 
 La guía completa de reinstalación, incluida la prueba en una VM, está en [`INSTALL.md`](INSTALL.md).
 
@@ -154,7 +188,7 @@ nix run .#home-manager -- switch --flake .#demian@arch -b backup
 
 # Ver y volver a una generación anterior
 home-manager generations
-home-manager rollback
+home-manager switch --rollback
 
 # Limpieza
 home-manager expire-generations '-14 days'
@@ -162,6 +196,12 @@ nix-collect-garbage -d
 ```
 
 system-manager no tiene rollback. Antes de un cambio de `/etc`, hacer backup con `bootstrap/restore-etc.sh --list` como referencia y conservar los backups en `/var/backups/nix-*`.
+
+Notas de actualización:
+
+- `nixpkgs` apunta a `nixos-unstable`. Actualizar puede traer cambios grandes; hacerlo con el repo limpio y commitear `flake.lock` por separado.
+- `home.stateVersion` **no es la versión de los paquetes**. Se deja en el valor con el que se creó la configuración (`26.05`) y solo se cambia siguiendo las notas de Home Manager.
+- Los paquetes no libres se permiten por nombre en `home/demian.nix` (`allowUnfreePredicate`). Para agregar uno, ver [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Notas
 
@@ -177,4 +217,6 @@ system-manager no tiene rollback. Antes de un cambio de `/etc`, hacer backup con
 - Las configs de WirePlumber se instalan desde `.config/wireplumber/`.
 - Home Manager en Arch avisa que falta el setup de GPU para paquetes Nix. En este sistema ya está aplicado (`/run/opengl-driver` existe y `glxinfo` usa Mesa Intel); si se reinstala, `bootstrap/lib.sh` lo ejecuta.
 - `PACKS.md` es la fuente de verdad de la taxonomía de paquetes.
-- `bootstrap/check.sh` valida sintaxis, flake, Home Manager y system-manager antes de un switch.
+- `bootstrap/check.sh` valida sintaxis de scripts, whitespace de git, presencia de la documentación, flake, Home Manager y system-manager antes de un switch.
+- Para agregar un pack, un módulo o un paquete no libre, ver [`ARCHITECTURE.md`](ARCHITECTURE.md).
+- Para diagnosticar fallas de login, red, audio o CUPS, ver [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).

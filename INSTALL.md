@@ -36,7 +36,7 @@ Configuración recomendada:
 | Usuario | `demian`, con sudo |
 | Paquetes adicionales | `git` |
 
-No hace falta instalar Hyprland, Nix ni los dotfiles a mano: el bootstrap los instala.
+No hace falta instalar Hyprland ni Nix a mano: el bootstrap los instala. Los dotfiles se clonan en el paso 2.
 
 Reiniciar y entrar como `demian`.
 
@@ -60,7 +60,7 @@ El script:
 
 1. instala los paquetes de `bootstrap/pacman-base.txt`;
 2. cambia el shell a zsh;
-3. habilita iwd, Bluetooth, Nix, CUPS y reflector;
+3. habilita iwd, Bluetooth, Nix, CUPS, reflector y greetd;
 4. activa flakes en `/etc/nix/nix.conf`;
 5. valida `system-manager` antes de tocar `/etc`;
 6. respalda los archivos de `/etc` que va a reemplazar;
@@ -68,7 +68,14 @@ El script:
 8. configura greetd y el setup de GPU;
 9. verifica greetd, `start-hyprland` y NetworkManager/iwd.
 
-No reinicia solo.
+No fuerza el modo de red y no reinicia solo. Si `archinstall` dejó NetworkManager activo, después del bootstrap ejecutar:
+
+```bash
+sudo ./bootstrap/net-mode.sh home
+iwctl
+```
+
+y conectar el Wi-Fi desde `iwctl`.
 
 ## 4. Reiniciar y verificar
 
@@ -82,7 +89,7 @@ Checklist:
 - [ ] Hyprland inicia con la configuración del repo.
 - [ ] Waybar, Kitty, Wofi y SwayNC funcionan.
 - [ ] `./bootstrap/check.sh` termina en `Checks OK`.
-- [ ] `./bootstrap/net-mode.sh status` muestra iwd + systemd-networkd activos.
+- [ ] `./bootstrap/net-mode.sh status` muestra el modo esperado; en modo casa, iwd + systemd-networkd activos.
 - [ ] `/etc/systemd/network/20-wlan.network` existe y Wi-Fi obtiene IP por DHCP.
 - [ ] `code --version` muestra VS Code desde Nix.
 - [ ] `work_flow` existe y abre.
@@ -94,10 +101,16 @@ Checklist:
 
 ### Impresora
 
-CUPS viene instalado y habilitado por el bootstrap, pero la impresora se configura aparte:
+CUPS viene instalado y habilitado por el bootstrap. Si no está activo:
 
 ```bash
-hp-setup -i          # si es HP
+sudo systemctl enable --now cups
+```
+
+La impresora se configura aparte:
+
+```bash
+sudo hp-setup -i          # si es HP
 # o abrir http://localhost:631
 ```
 
@@ -146,6 +159,8 @@ Si algo falla, restaurar el snapshot y corregir el script antes de volver a prob
 
 ## 7. Recuperación
 
+Guía ampliada: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
+
 Si greetd no arranca, entrar por TTY con `Ctrl+Alt+F2`:
 
 ```bash
@@ -165,15 +180,16 @@ Si Home Manager quedó roto:
 
 ```bash
 home-manager generations
-home-manager rollback
+home-manager switch --rollback
 ```
 
 Si no hay red:
 
 ```bash
-sudo systemctl start NetworkManager
-# o
+./bootstrap/net-mode.sh status
 sudo ./bootstrap/net-mode.sh home
+# o
+sudo ./bootstrap/net-mode.sh university
 ```
 
 ## Limitaciones conocidas
