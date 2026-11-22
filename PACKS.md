@@ -168,7 +168,7 @@ Documento para revisar la taxonomía y anotar cambios, dudas y pedidos antes de 
 | Paquete | Origen | Notas |
 |---|---|---|
 | `gcc` | P | compilador GNU |
-| `clang` | P | compilador LLVM |
+| `clang-tools` | P | clangd, clang-format, clang-tidy; el compilador `clang` queda del sistema para evitar choque de `c++` |
 | `llvm` | P | infraestructura de Clang; normalmente dependencia |
 | `cmake` | P | sistema de build |
 
@@ -473,7 +473,7 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 ### Importantes que faltaban en los dotfiles originales
 
 - [x] `python`, `uv`
-- [x] `gcc`, `clang`, `llvm`, `cmake`
+- [x] `gcc`, `clang-tools`, `llvm`, `cmake`
 - [x] `nodejs` (npm)
 - [x] `jdk25-openjdk`
 - [x] `docker`, `docker-buildx`, `docker-compose`
@@ -620,4 +620,5 @@ No limpiar a ciegas: algunos pueden ser dependencias de paquetes AUR.
 - Scripts de Hyprland enlazados desde el repo a `~/.local/bin`; `work_flow` solo con `dev`.
 - Archivos de texto unificados en `.config/`, `.local/` y `etc/`, con symlinks directos al repo.
 - Agregado `bootstrap/restore-etc.sh` para restaurar backups de `/etc`.
-- LaTeX con `collection-langspanish` mediante `texlive.combine`.
+- LaTeX con `collection-langspanish` mediante `texliveSmall.withPackages`.
+- `gcc` + `clang-tools` para evitar el choque de `bin/c++`; `clang` queda del sistema.
