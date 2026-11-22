@@ -36,7 +36,7 @@ Las configuraciones y scripts se enlazan al repo con `mkOutOfStoreSymlink`, así
   sudo systemctl stop NetworkManager
   sudo systemctl start systemd-networkd
   ```
-- Packs: `core` siempre, `daily` activo, `dev`/`games`/`hacking` apagados.
+- Packs actuales: `core` siempre, `daily` + `dev` + `games` activos; `hacking` apagado.
 - Docker: solo cliente/plugins en `dev`; el daemon se resuelve aparte (rootless o manual con `dockerd`).
 - Audio: las configs de WirePlumber ahora están versionadas en `.config/wireplumber/`.
 

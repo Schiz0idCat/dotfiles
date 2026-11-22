@@ -26,6 +26,8 @@ Documento para revisar la taxonomía y anotar cambios, dudas y pedidos antes de 
 | `hacking` | apagado | sí | solo categorías por ahora |
 | `system` | capa aparte | no | `/etc`, boot, servicios, drivers, login |
 
+> Estado actual en `packs.nix`: `daily`, `dev` y `games` activos; `hacking` apagado.
+
 ---
 
 ## `core` — siempre activo
