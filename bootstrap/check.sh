@@ -15,6 +15,11 @@ for script in bootstrap/*.sh; do
   echo "    OK ${script}"
 done
 
+echo "==> Whitespace de git"
+git diff --check
+git diff --cached --check
+echo "    OK"
+
 echo "==> Flake"
 "${NIX[@]}" flake check --no-build
 

@@ -50,15 +50,16 @@ verify_system
 
 echo
 echo "==> Estado"
-systemctl is-enabled sddm.service 2>/dev/null || true
-systemctl is-enabled greetd.service 2>/dev/null || true
+printf "greetd: %s\n" "$(systemctl is-enabled greetd.service 2>/dev/null || echo no)"
+printf "sddm:   %s\n" "$(systemctl is-enabled sddm.service 2>/dev/null || echo no instalado)"
 echo
 echo "Listo. NO se reinició nada."
 echo "Probá greetd reiniciando:"
 echo "  sudo reboot"
 echo
 echo "Si greetd falla, desde una TTY (Ctrl+Alt+F2):"
-echo "  sudo systemctl enable sddm"
-echo "  sudo systemctl start sddm"
+echo "  sudo systemctl status greetd"
+echo "  journalctl -u greetd -n 50"
+echo "  Hyprland   # arranca la sesión a mano"
 echo
 echo "Backup de /etc en: ${BACKUP_DIR}"

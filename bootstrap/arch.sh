@@ -22,7 +22,11 @@ echo "==> Backup: ${BACKUP_DIR}"
 mkdir -p "${BACKUP_DIR}"
 
 echo "==> Instalando paquetes base de pacman"
-mapfile -t packages < "${REPO_DIR}/bootstrap/pacman-base.txt"
+mapfile -t packages < <(grep -Ev '^[[:space:]]*(#|$)' "${REPO_DIR}/bootstrap/pacman-base.txt")
+if (( ${#packages[@]} == 0 )); then
+  echo "ERROR: bootstrap/pacman-base.txt no tiene paquetes válidos." >&2
+  exit 1
+fi
 pacman -S --needed --noconfirm "${packages[@]}"
 
 echo "==> Shell por defecto"
@@ -32,11 +36,12 @@ echo "==> Habilitando servicios base"
 systemctl enable --now iwd.service
 systemctl enable --now bluetooth.service
 systemctl enable --now nix-daemon.service
+systemctl enable --now cups.service
+systemctl enable --now reflector.timer
 systemctl enable greetd.service
 
 systemctl disable sddm.service 2>/dev/null || true
 systemctl disable tailscaled.service 2>/dev/null || true
-systemctl disable reflector.timer 2>/dev/null || true
 
 enable_flakes "${BACKUP_DIR}"
 
@@ -67,8 +72,9 @@ echo "Listo. No se reinició nada."
 echo "Probá greetd reiniciando:"
 echo "  sudo reboot"
 echo
-echo "Si greetd falla, desde una TTY:"
-echo "  sudo systemctl enable sddm"
-echo "  sudo systemctl start sddm"
+echo "Si greetd falla, desde una TTY (Ctrl+Alt+F2):"
+echo "  sudo systemctl status greetd"
+echo "  journalctl -u greetd -n 50"
+echo "  Hyprland   # arranca la sesión a mano"
 echo
 echo "Backup en: ${BACKUP_DIR}"

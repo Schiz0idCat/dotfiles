@@ -17,16 +17,16 @@ Documento para revisar la taxonomía y anotar cambios, dudas y pedidos antes de 
 
 ## Resumen de packs
 
-| Pack | Estado por defecto | ¿Conmutable? | Alcance |
+| Pack | Estado actual | ¿Conmutable? | Alcance |
 |---|---|---|---|
 | `core` | siempre activo | no | WM, shell, terminal, editor, CLI base, fuentes |
-| `daily` | activo por defecto | sí | navegador, multimedia, oficina, productividad |
-| `dev` | apagado | sí | lenguajes, compiladores, DB, herramientas |
-| `games` | apagado | sí | Steam y cliente de GOG |
+| `daily` | activo | sí | navegador, multimedia, oficina, productividad |
+| `dev` | activo | sí | lenguajes, compiladores, DB, herramientas |
+| `games` | activo | sí | Steam y cliente de GOG |
 | `hacking` | apagado | sí | solo categorías por ahora |
 | `system` | capa aparte | no | `/etc`, boot, servicios, drivers, login |
 
-> Estado actual en `packs.nix`: `daily`, `dev` y `games` activos; `hacking` apagado.
+> Estado en `packs.nix`: `daily`, `dev` y `games` activos; `hacking` apagado.
 
 ---
 
@@ -422,8 +422,8 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 
 | Paquete | Origen | Notas |
 |---|---|---|
-| `cups` | P/S | sistema de impresión; se queda |
-| `hplip` | P/S | drivers HP; se queda solo si la impresora es HP |
+| `cups` | P/S | sistema de impresión; se queda. El servicio debe estar habilitado: `sudo systemctl enable --now cups` |
+| `hplip` | P/S | drivers HP; se queda |
 
 ### Energía / filesystem
 
@@ -497,13 +497,18 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 
 ### Huérfanos / debug
 
-Hay varios paquetes `-debug` y huérfanos (`gcc15`, `electron39`, `qt5-*`, `*-debug`, etc.). Revisar con:
+Hay 62 paquetes huérfanos y varios `-debug` (`gcc15`, `electron39`, `qt5-*`, etc.).
+
+**Decisión:** no se limpian. Hay un formateo previsto y el riesgo de romper dependencias de AUR no compensa el espacio recuperado.
+
+Si en el futuro se quiere limpiar, revisar primero:
 
 ```bash
 pacman -Qtdq
+pacman -Qtdq | grep -- '-debug$'
 ```
 
-No limpiar a ciegas: algunos pueden ser dependencias de paquetes AUR.
+No limpiar a ciegas: algunos pueden ser dependencias no declaradas de paquetes AUR.
 
 ---
 
@@ -522,7 +527,7 @@ No limpiar a ciegas: algunos pueden ser dependencias de paquetes AUR.
 - **`sof-firmware`**: firmware para el DSP de audio de Intel (Sound Open Firmware). Algunos portátiles lo necesitan; en tu caso el audio usa el driver clásico. Se retira y se prueba.
 - **`reflector`**: actualiza la lista de servidores (mirrors) de pacman. Se queda.
 - **`zram-generator`**: crea swap comprimida en RAM. En 8 GB es útil; se queda.
-- **`hplip`**: drivers/herramientas de impresoras HP. Se queda si la impresora es HP.
+- **`hplip`**: drivers/herramientas de impresoras HP. Se queda.
 - **Capabilities**: permisos especiales a nivel de kernel que permiten a un binario hacer cosas privilegiadas sin ser root (por ejemplo, capturar tráfico de red). Las necesitan herramientas como `nmap`, `tcpdump`, `wireshark` o `arp-scan`. En Nix no se configuran solas: si se usan, se dejan en pacman o se crean wrappers con system-manager.
 - **Java**: la config de Neovim (`JAVA_HOME` y `jdtls`) apunta a `java-24`/`java-11`, pero el sistema tiene `jdk25-openjdk`. Hay que corregir la config de Neovim; no es un tema de Nix.
 
@@ -557,13 +562,19 @@ No limpiar a ciegas: algunos pueden ser dependencias de paquetes AUR.
 - [x] PostgreSQL: no se instala; se maneja por proyecto, sin Nix.
 - [x] `ttf-ms-fonts`: eliminado.
 - [x] `sof-firmware`: se retira y se prueba; si falla audio/mic, se reinstala.
+- [x] Micrófono sin `sof-firmware`: probado; captura audio (media -40.8 dB, pico -29 dB).
+- [x] `daily`: activo por diseño.
+- [x] `hplip`: se queda.
+- [x] Huérfanos de pacman: no se limpian; hay formateo previsto.
 - [x] Capabilities de `hacking`: explicadas en el glosario; por ahora no se declaran y, si se usan, se resuelven fuera del pack (pacman o wrappers de system-manager).
 
 ### Pendientes
 
-- [ ] Probar audio y micrófono sin `sof-firmware`.
+- [ ] Probar salida de audio (parlantes/auriculares).
+- [ ] Configurar impresora y probar impresión (CUPS está instalado pero el servicio está apagado).
+- [ ] Probar el cambio `net-mode.sh university` en vivo.
+- [ ] Reiniciar y confirmar que greetd abre Hyprland.
 - [ ] Definir herramientas de `hacking` (solo cuando se usen).
-- [ ] Confirmar si `daily` arranca activo por defecto (hoy figura así).
 
 ---
 
@@ -628,4 +639,10 @@ No limpiar a ciegas: algunos pueden ser dependencias de paquetes AUR.
 - Archivos de texto unificados en `.config/`, `.local/` y `etc/`, con symlinks directos al repo.
 - Agregado `bootstrap/restore-etc.sh` para restaurar backups de `/etc`.
 - LaTeX con `collection-langspanish` mediante `texliveSmall.withPackages`.
+- `bootstrap/pacman-base.txt` incluye `cups`, `hplip` y `reflector`, y `bootstrap/arch.sh` filtra comentarios/líneas vacías.
+- `bootstrap/arch.sh` ya no deshabilita `reflector.timer`; habilita CUPS y reflector.
+- `bootstrap/net-mode.sh` permite `status` sin root y persiste el modo elegido.
+- `bootstrap/arch.sh` y `p0-system.sh` ya no sugieren SDDM como fallback (no está instalado).
+- Configuraciones `20-ethernet/wlan/wwan.network` versionadas en `etc/systemd/network/` y gestionadas por system-manager.
+- Agregada `INSTALL.md` con la guía de reinstalación y prueba en VM.
 - `gcc` + `clang-tools` para evitar el choque de `bin/c++`; `clang` queda del sistema.

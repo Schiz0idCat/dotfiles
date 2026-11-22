@@ -30,14 +30,7 @@ Excepciones:
 
 - Bootloader: **systemd-boot** (no GRUB). El tema GRUB viejo fue eliminado.
 - Login: **greetd + tuigreet** activo; SDDM eliminado.
-- Red: **iwd** como Wi-Fi principal. `NetworkManager` queda instalado y apagado; cuando lo levantes para la universidad usa iwd como backend. `systemd-networkd` sigue activo: si NetworkManager se pelea por la interfaz, hay que parar networkd mientras lo uses.
-  ```bash
-  sudo systemctl stop systemd-networkd
-  sudo systemctl start NetworkManager
-  # volver a iwd/networkd
-  sudo systemctl stop NetworkManager
-  sudo systemctl start systemd-networkd
-  ```
+- Red: **iwd** como Wi-Fi principal. `NetworkManager` queda instalado y apagado; cuando lo levantes para la universidad usa iwd como backend. `systemd-networkd` sigue activo. Las configuraciones `20-ethernet/wlan/wwan.network` están versionadas en `etc/systemd/network/` y las gestiona system-manager. Para alternar entre modos, usar `bootstrap/net-mode.sh` (ver abajo); no levantar los dos servicios a mano.
 - Packs actuales: `core` siempre, `daily` + `dev` + `games` activos; `hacking` apagado.
 - Docker: solo cliente/plugins en `dev`; el daemon se resuelve aparte (rootless o manual con `dockerd`).
 - Audio: las configs de WirePlumber ahora están versionadas en `.config/wireplumber/`.
@@ -49,7 +42,7 @@ Excepciones:
 nix run .#home-manager -- switch --flake .#demian@arch -b backup
 
 # system-manager: validar sin tocar /etc
-sudo nix run .#system-manager -- build --flake .#arch
+nix run .#system-manager -- build --flake .#arch
 
 # system-manager
 sudo nix run .#system-manager -- switch --flake .#arch --sudo
@@ -75,7 +68,7 @@ nix fmt
 Antes de evaluar el flake, los archivos nuevos tienen que estar trackeados por git:
 
 ```bash
-git add .config .local etc flake.nix flake.lock packs.nix lib home system bootstrap PACKS.md README.md
+git add .config .local etc flake.nix flake.lock packs.nix lib home system bootstrap PACKS.md README.md INSTALL.md
 ```
 
 ## P0: aplicar system-manager y cambiar el login
@@ -98,12 +91,12 @@ sudo ./bootstrap/restore-etc.sh /var/backups/nix-p0-...
 ## Red: cambiar entre casa y universidad
 
 ```bash
-sudo ./bootstrap/net-mode.sh status
+./bootstrap/net-mode.sh status          # no requiere root
 sudo ./bootstrap/net-mode.sh home
 sudo ./bootstrap/net-mode.sh university
 ```
 
-`home` usa iwd + systemd-networkd. `university` usa NetworkManager con iwd como backend.
+`home` usa iwd + systemd-networkd. `university` usa NetworkManager con iwd como backend. El cambio es persistente: ajusta qué servicios quedan habilitados.
 
 ## Activar/desactivar packs
 
@@ -124,22 +117,64 @@ Y volver a ejecutar `home-manager switch`.
 
 ## Bootstrap en una Arch nueva
 
-`bootstrap/arch.sh` instala la lista delta de `bootstrap/pacman-base.txt` con `pacman -S --needed` (sin hacer un upgrade completo), cambia el shell a zsh, arranca `nix-daemon`/iwd/Bluetooth, activa flakes, valida `system-manager build`, hace backup de los archivos de `/etc` que system-manager va a tomar y recién ahí aplica Home Manager + system-manager.
+`bootstrap/arch.sh` instala la lista delta de `bootstrap/pacman-base.txt` con `pacman -S --needed` (sin hacer un upgrade completo), cambia el shell a zsh, arranca `nix-daemon`/iwd/Bluetooth/CUPS, habilita reflector, activa flakes, valida `system-manager build`, hace backup de los archivos de `/etc` que system-manager va a tomar y recién ahí aplica Home Manager + system-manager.
 
 **Revisarlo antes de ejecutarlo**, especialmente la parte que mueve archivos de `/etc`. No está pensado para correrlo en el sistema actual.
 
 Los dos scripts comparten `bootstrap/lib.sh`: backup de `/etc`, validación/aplicación de system-manager, cambio de login y setup de GPU. También dejan `experimental-features` en `/etc/nix/nix.conf`.
+
+La guía completa de reinstalación, incluida la prueba en una VM, está en [`INSTALL.md`](INSTALL.md).
+
+## Validación
+
+Última revisión: **2026-11-22**.
+
+| Área | Resultado |
+|---|---|
+| greetd | Activo y habilitado; `config.toml` apunta a `start-hyprland` |
+| Audio | PipeWire, PipeWire-Pulse y WirePlumber activos; fuente y sink presentes |
+| Micrófono | Probado sin `sof-firmware`: captura audio (media -40.8 dB, pico -29 dB) |
+| GPU | `non-nixos-gpu` aplicado; OpenGL Intel Mesa 26.3.1 (ADL GT2) |
+| Bluetooth | Controlador encendido |
+| Red | iwd + systemd-networkd activos; NetworkManager apagado |
+| VS Code | `1.147.0` desde Nix |
+| `work_flow` | Presente (pack `dev` activo) |
+| CUPS | Instalado pero **apagado**; falta habilitarlo y configurar impresora |
+| Red versionada | `etc/systemd/network/20-*.network` en el repo; falta aplicar `system-manager switch` |
+| Reinicio | Pendiente de probar greetd en un arranque real |
+| Reinstalación en VM | Pendiente; guía y checklist en `INSTALL.md` |
+
+## Mantenimiento
+
+```bash
+# Actualizar dependencias y validar antes de aplicar
+nix flake update
+./bootstrap/check.sh
+nix run .#home-manager -- switch --flake .#demian@arch -b backup
+
+# Ver y volver a una generación anterior
+home-manager generations
+home-manager rollback
+
+# Limpieza
+home-manager expire-generations '-14 days'
+nix-collect-garbage -d
+```
+
+system-manager no tiene rollback. Antes de un cambio de `/etc`, hacer backup con `bootstrap/restore-etc.sh --list` como referencia y conservar los backups en `/var/backups/nix-*`.
 
 ## Notas
 
 - Hyprland, portal, Waybar, Wofi, SwayNC, Kitty, zsh, Neovim y Steam siguen en pacman por acoplamiento al sistema. Nix gestiona su configuración.
 - Dolphin, Zotero y Zoom también quedan en pacman/AUR: Dolphin por KDE/KIO, Zotero por el Firefox ESR inseguro de nixpkgs y Zoom porque el paquete está roto. Para AUR hace falta `yay` u otro helper.
 - Steam queda fuera del bootstrap porque requiere `multilib`; se instala a mano después de habilitarlo.
-- `cups`, `hplip` y `reflector` se conservan: CUPS para imprimir, HPLIP si la impresora es HP, y reflector para mantener actualizada la lista de servidores de pacman.
+- `cups`, `hplip` y `reflector` se conservan: CUPS para imprimir, HPLIP para la impresora HP, y reflector para mantener actualizada la lista de servidores de pacman.
+- CUPS está instalado pero el servicio está apagado. Para imprimir: `sudo systemctl enable --now cups` y configurar la impresora.
+- Los 62 paquetes huérfanos de pacman **no se limpian**: hay un formateo previsto y algunos pueden ser dependencias de AUR.
 - `code` de pacman fue eliminado; VS Code de Microsoft se instala con el pack `dev` como `vscode`.
 - system-manager solo toca `/etc` y systemd. `/boot` y systemd-boot quedan manuales.
 - Los scripts de Hyprland se enlazan directamente desde `.local/bin/` al repo; `work_flow` solo se enlaza si `dev` está activo.
 - Las configs de WirePlumber se instalan desde `.config/wireplumber/`.
-- Home Manager en Arch avisa que falta el setup de GPU para paquetes Nix. El script aparece en la salida de `home-manager switch` y requiere sudo; sin eso, las apps GUI de Nix pueden no tener aceleración.
+- Home Manager en Arch avisa que falta el setup de GPU para paquetes Nix. En este sistema ya está aplicado (`/run/opengl-driver` existe y `glxinfo` usa Mesa Intel); si se reinstala, `bootstrap/lib.sh` lo ejecuta.
 - `PACKS.md` es la fuente de verdad de la taxonomía de paquetes.
 - `bootstrap/check.sh` valida sintaxis, flake, Home Manager y system-manager antes de un switch.

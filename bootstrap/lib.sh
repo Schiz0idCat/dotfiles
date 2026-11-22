@@ -40,6 +40,9 @@ managed_etc_files() {
     /etc/vconsole.conf \
     /etc/X11/xorg.conf.d/00-keyboard.conf \
     /etc/NetworkManager/conf.d/10-iwd.conf \
+    /etc/systemd/network/20-ethernet.network \
+    /etc/systemd/network/20-wlan.network \
+    /etc/systemd/network/20-wwan.network \
     /etc/systemd/zram-generator.conf \
     /etc/environment
 }
