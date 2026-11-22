@@ -36,6 +36,11 @@
         modules = [ ./system/arch.nix ];
       };
 
+      packages.x86_64-linux = {
+        home-manager = home-manager.packages.x86_64-linux.home-manager;
+        system-manager = system-manager.packages.x86_64-linux.default;
+      };
+
       formatter.x86_64-linux = nixpkgs.legacyPackages.${system}.nixfmt;
     };
 }

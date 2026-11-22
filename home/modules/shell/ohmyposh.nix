@@ -5,7 +5,7 @@
 {
   programs.oh-my-posh = {
     enable = true;
-    configFile = "${config.home.homeDirectory}/dotfiles/.config/oh-my-posh/ohmyposhrc.toml";
+    configFile = "${config.my.dotfilesDir}/.config/oh-my-posh/ohmyposhrc.toml";
   };
 
   xdg.configFile."oh-my-posh/ohmyposhrc.toml".source =

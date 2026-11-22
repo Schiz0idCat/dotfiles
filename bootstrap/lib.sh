@@ -5,7 +5,7 @@
 #
 set -euo pipefail
 
-SYSTEM_MANAGER_FLAKE="github:numtide/system-manager"
+SYSTEM_MANAGER_PACKAGE="system-manager"
 NIX=(nix --extra-experimental-features 'nix-command flakes')
 export NIX_CONFIG='experimental-features = nix-command flakes'
 
@@ -61,13 +61,13 @@ backup_managed_etc() {
 
 build_system() {
   local repo_dir=$1
-  "${NIX[@]}" run "${SYSTEM_MANAGER_FLAKE}" -- \
+  "${NIX[@]}" run "${repo_dir}#${SYSTEM_MANAGER_PACKAGE}" -- \
     build --flake "${repo_dir}#arch"
 }
 
 switch_system() {
   local repo_dir=$1
-  "${NIX[@]}" run "${SYSTEM_MANAGER_FLAKE}" -- \
+  "${NIX[@]}" run "${repo_dir}#${SYSTEM_MANAGER_PACKAGE}" -- \
     switch --flake "${repo_dir}#arch" --sudo
 }
 

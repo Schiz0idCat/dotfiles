@@ -20,14 +20,16 @@ etc/        -> /etc (vía system-manager)
 
 Las configuraciones y scripts se enlazan al repo con `mkOutOfStoreSymlink`, así que editarlos no requiere `home-manager switch`.
 
+Excepciones:
+
+- `~/.config/zsh`: Home Manager genera `.zshrc` y `.zshenv`; se enlazan solo `init.zsh` y `aliases.zsh`.
+- `~/.config/fontconfig`: Home Manager genera `fonts.conf`; se enlaza solo `conf.d/50-user.conf`.
+- `/etc`: system-manager no tiene un equivalente a `mkOutOfStoreSymlink`; `etc/` es la fuente, pero aplicar cambios requiere `system-manager switch`.
+
 ## Estado actual
 
-- Bootloader: **systemd-boot** (no GRUB). El tema GRUB del repo no se usa.
-- Login objetivo: **greetd + tuigreet**. Hoy el sistema sigue entrando por `sddm`; para cambiarlo:
-  ```bash
-  sudo systemctl disable sddm
-  sudo systemctl enable greetd
-  ```
+- Bootloader: **systemd-boot** (no GRUB). El tema GRUB viejo fue eliminado.
+- Login: **greetd + tuigreet** activo; SDDM eliminado.
 - Red: **iwd** como Wi-Fi principal. `NetworkManager` queda instalado y apagado; cuando lo levantes para la universidad usa iwd como backend. `systemd-networkd` sigue activo: si NetworkManager se pelea por la interfaz, hay que parar networkd mientras lo uses.
   ```bash
   sudo systemctl stop systemd-networkd
@@ -43,21 +45,24 @@ Las configuraciones y scripts se enlazan al repo con `mkOutOfStoreSymlink`, así
 ## Comandos
 
 ```bash
-# Home Manager
-nix run github:nix-community/home-manager/master -- switch --flake .#demian@arch -b backup
+# Home Manager (fijado al flake.lock)
+nix run .#home-manager -- switch --flake .#demian@arch -b backup
 
 # system-manager: validar sin tocar /etc
-sudo nix run github:numtide/system-manager -- build --flake .#arch
+sudo nix run .#system-manager -- build --flake .#arch
 
 # system-manager
-sudo nix run github:numtide/system-manager -- switch --flake .#arch --sudo
+sudo nix run .#system-manager -- switch --flake .#arch --sudo
+
+# Checks previos
+./bootstrap/check.sh
 
 # Rollback de Home Manager
 home-manager generations
 home-manager rollback
 
 # system-manager todavía no tiene rollback: hacer backup de /etc antes de un switch.
-# Para desactivar lo aplicado: sudo nix run github:numtide/system-manager -- deactivate
+# Para desactivar lo aplicado: sudo nix run .#system-manager -- deactivate
 
 # Limpieza
 home-manager expire-generations '-14 days'
@@ -90,6 +95,16 @@ sudo ./bootstrap/restore-etc.sh --list
 sudo ./bootstrap/restore-etc.sh /var/backups/nix-p0-...
 ```
 
+## Red: cambiar entre casa y universidad
+
+```bash
+sudo ./bootstrap/net-mode.sh status
+sudo ./bootstrap/net-mode.sh home
+sudo ./bootstrap/net-mode.sh university
+```
+
+`home` usa iwd + systemd-networkd. `university` usa NetworkManager con iwd como backend.
+
 ## Activar/desactivar packs
 
 Editar `packs.nix`:
@@ -120,8 +135,11 @@ Los dos scripts comparten `bootstrap/lib.sh`: backup de `/etc`, validación/apli
 - Hyprland, portal, Waybar, Wofi, SwayNC, Kitty, zsh, Neovim y Steam siguen en pacman por acoplamiento al sistema. Nix gestiona su configuración.
 - Dolphin, Zotero y Zoom también quedan en pacman/AUR: Dolphin por KDE/KIO, Zotero por el Firefox ESR inseguro de nixpkgs y Zoom porque el paquete está roto. Para AUR hace falta `yay` u otro helper.
 - Steam queda fuera del bootstrap porque requiere `multilib`; se instala a mano después de habilitarlo.
+- `cups`, `hplip` y `reflector` se conservan: CUPS para imprimir, HPLIP si la impresora es HP, y reflector para mantener actualizada la lista de servidores de pacman.
+- `code` de pacman fue eliminado; VS Code de Microsoft se instala con el pack `dev` como `vscode`.
 - system-manager solo toca `/etc` y systemd. `/boot` y systemd-boot quedan manuales.
 - Los scripts de Hyprland se enlazan directamente desde `.local/bin/` al repo; `work_flow` solo se enlaza si `dev` está activo.
 - Las configs de WirePlumber se instalan desde `.config/wireplumber/`.
 - Home Manager en Arch avisa que falta el setup de GPU para paquetes Nix. El script aparece en la salida de `home-manager switch` y requiere sudo; sin eso, las apps GUI de Nix pueden no tener aceleración.
 - `PACKS.md` es la fuente de verdad de la taxonomía de paquetes.
+- `bootstrap/check.sh` valida sintaxis, flake, Home Manager y system-manager antes de un switch.

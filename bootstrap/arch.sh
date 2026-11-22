@@ -49,7 +49,9 @@ backup_managed_etc "${BACKUP_DIR}"
 echo "==> Aplicando Home Manager"
 sudo -u "${USER_NAME}" \
   env HOME="/home/${USER_NAME}" NIX_CONFIG="${NIX_CONFIG}" \
-  bash -lc "cd '${REPO_DIR}' && nix run github:nix-community/home-manager/master -- switch --flake '.#demian@arch' -b backup"
+  nix --extra-experimental-features 'nix-command flakes' \
+  run "${REPO_DIR}#home-manager" -- \
+  switch --flake "${REPO_DIR}#demian@arch" -b backup
 
 echo "==> Aplicando system-manager"
 switch_system "${REPO_DIR}"

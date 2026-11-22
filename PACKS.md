@@ -236,7 +236,7 @@ Opcionales según uso:
 
 > TeX Live es modular en Arch. Hoy ocupa ~700 MB; con el mínimo se baja a ~125 MB.
 >
-> En el módulo Nix actual se instala `texlive.combine` con `scheme-basic`, `latex`, `latexrecommended`, `collection-langspanish` y `biber`.
+> En el módulo Nix actual se instala `texliveSmall.withPackages` con `collection-langspanish` y `biber`.
 
 ### `dev/language-tools/cross`
 
@@ -257,7 +257,7 @@ No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto ne
 | `lazygit` | D/P | |
 | `github-cli` | D/P | |
 | `dbeaver-bin` | P | en Nix: `dbeaver-bin` |
-| `code` | P | en Nix: `vscode` |
+| `code` | — | eliminado de pacman; en Nix se usa `vscode` |
 | `opencode` | P | |
 | `openssh` | P | cliente SSH; movido desde `core` |
 
@@ -418,13 +418,21 @@ No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto ne
 
 No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/containers`.
 
+### Impresión
+
+| Paquete | Origen | Notas |
+|---|---|---|
+| `cups` | P/S | sistema de impresión; se queda |
+| `hplip` | P/S | drivers HP; se queda solo si la impresora es HP |
+
 ### Energía / filesystem
 
 | Paquete | Origen | Notas |
 |---|---|---|
 | `zram-generator` | P/S | **se queda**: crea swap comprimida en RAM; hoy `zram0` de 3.7 GB activo |
+| `reflector` | P/S | **se queda**: actualiza la lista de servidores de pacman |
 
-> `reflector` se retira: actualizaba automáticamente la lista de mirrors de pacman. No es obligatorio; pacman sigue funcionando con la lista actual.
+> `reflector` actualiza la lista de servidores desde donde `pacman` descarga paquetes. El `.timer` es la tarea programada que lo ejecuta.
 
 ### Dependencias que no conviene declarar
 
@@ -454,12 +462,9 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 | `sddm` + tema | reemplazado por `greetd` |
 | `grub` + tema | no se usa: el bootloader actual es systemd-boot |
 | `plasma-desktop` | sin fallback de escritorio |
-| `hplip` | sin impresora HP |
-| `cups` | sin impresoras configuradas |
 | `blueman` | GUI no usada |
 | `bluez-obex` | OBEX no usado |
 | `appmenu-gtk-module` | menú global GTK no usado |
-| `reflector` | actualización automática de mirrors no esencial |
 | `alsa-utils` | opcional; no hay configs |
 | `gst-plugin-pipewire` | dependencia de rustdesk |
 | `sof-firmware` | a probar sin él; se reinstala si falla audio/mic |
@@ -508,16 +513,16 @@ No limpiar a ciegas: algunos pueden ser dependencias de paquetes AUR.
 - **`translate-shell`**: CLI de Google Translate (`trans`). Retirado.
 - **`git-filter-repo`**: reescribe historia de Git (reemplazo de `filter-branch`); útil para borrar secretos/archivos grandes. Se queda en `dev.tools`.
 - **`base-devel`**: herramientas de compilación de Arch (`gcc`, `make`, `pkgconf`, etc.) necesarias para `makepkg`/AUR. **No viene por defecto**. En Nix no existe como paquete; cada derivación trae sus herramientas. Queda en `system`.
-- **`gcc` vs `clang`**: ambos compilan C/C++. GCC es el estándar GNU; Clang usa LLVM y suele dar mejores diagnósticos/tooling. Pueden convivir.
+- **`gcc` vs `clang`**: ambos compilan C/C++. En este setup se instala `gcc` de Nix y `clang-tools` (clangd, clang-format, clang-tidy); el compilador `clang` queda en `/usr/bin/clang` para evitar el choque de `bin/c++`.
 - **`llvm`**: infraestructura de compiladores y librerías; `clang` depende de ella. Normalmente no hace falta declararla aparte.
 - **`python-pip` vs `python-pipx`**: `pip` instala en el entorno actual; `pipx` instala apps CLI en entornos aislados. `uv` puede reemplazar a ambos (`uv pip`, `uv tool`).
 - **`biber`**: procesador de bibliografía para `biblatex`; necesario solo si usás `biblatex`.
 - **LaTeX**: Arch lo divide en colecciones. No hace falta tener todo; ver la sección `dev/language-tools/latex`.
 - **Docker (3 paquetes)**: `docker` = motor + CLI; `docker-buildx` = builds multi-arquitectura; `docker-compose` = Compose v2. Solo `docker` es imprescindible; los otros son extras.
 - **`sof-firmware`**: firmware para el DSP de audio de Intel (Sound Open Firmware). Algunos portátiles lo necesitan; en tu caso el audio usa el driver clásico. Se retira y se prueba.
-- **`reflector`**: actualiza la lista de mirrors de pacman. No es esencial; retirado.
+- **`reflector`**: actualiza la lista de servidores (mirrors) de pacman. Se queda.
 - **`zram-generator`**: crea swap comprimida en RAM. En 8 GB es útil; se queda.
-- **`hplip`**: drivers/herramientas de impresoras HP. Sin impresora, retirado.
+- **`hplip`**: drivers/herramientas de impresoras HP. Se queda si la impresora es HP.
 - **Capabilities**: permisos especiales a nivel de kernel que permiten a un binario hacer cosas privilegiadas sin ser root (por ejemplo, capturar tráfico de red). Las necesitan herramientas como `nmap`, `tcpdump`, `wireshark` o `arp-scan`. En Nix no se configuran solas: si se usan, se dejan en pacman o se crean wrappers con system-manager.
 - **Java**: la config de Neovim (`JAVA_HOME` y `jdtls`) apunta a `java-24`/`java-11`, pero el sistema tiene `jdk25-openjdk`. Hay que corregir la config de Neovim; no es un tema de Nix.
 
@@ -605,10 +610,10 @@ No limpiar a ciegas: algunos pueden ser dependencias de paquetes AUR.
 - Detectado que el bootloader real es systemd-boot; el tema GRUB no se usa y queda en el repo.
 - `plasma-desktop` retirado.
 - `docker`, `docker-buildx`, `docker-compose` movidos a `dev/containers`.
-- `hplip` y `cups` retirados por falta de impresoras.
+- `hplip` y `cups` se conservan para impresión.
 - `blueman` y `bluez-obex` retirados; Bluetooth mínimo `bluez` + `bluez-utils`.
 - `appmenu-gtk-module` retirado.
-- `reflector` retirado; `zram-generator` conservado.
+- `reflector` conservado; `zram-generator` conservado.
 - Audio reducido a `pipewire`, `wireplumber`, `pipewire-pulse`, `libpulse`, `pipewire-jack`, `pipewire-alsa`; `alsa-utils`, `gst-plugin-pipewire` y `sof-firmware` retirados/pendientes de prueba.
 - `games` reducido a `steam` y `minigalaxy`.
 - `dev` reorganizado en `language-tools/<lenguaje>`.

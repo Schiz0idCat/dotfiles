@@ -33,7 +33,7 @@
     syntaxHighlighting.enable = true;
 
     initContent = ''
-      source "$HOME/dotfiles/.config/zsh/init.zsh"
+      source "${config.my.dotfilesDir}/.config/zsh/init.zsh"
     '';
 
     history = {
