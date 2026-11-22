@@ -1,13 +1,12 @@
 {
+  config,
   ...
 }:
 {
-  # Configuración del escritorio. Los binarios de Hyprland/Waybar/Wofi
-  # siguen en pacman por su acoplamiento al sistema.
-  xdg.configFile."hypr".source = ../../hypr;
-  xdg.configFile."waybar".source = ../../waybar;
-  xdg.configFile."wofi".source = ../../wofi;
+  xdg.configFile."hypr".source = config.my.dotfile ".config/hypr";
+  xdg.configFile."waybar".source = config.my.dotfile ".config/waybar";
+  xdg.configFile."wofi".source = config.my.dotfile ".config/wofi";
 
-  xdg.dataFile."wallpapers".source = ../../images/backgrounds;
-  xdg.dataFile."profile".source = ../../images/profile;
+  xdg.dataFile."wallpapers".source = config.my.dotfile ".local/share/wallpapers";
+  xdg.dataFile."profile".source = config.my.dotfile ".local/share/profile";
 }

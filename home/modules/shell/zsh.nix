@@ -32,7 +32,9 @@
 
     syntaxHighlighting.enable = true;
 
-    initContent = builtins.readFile ../../../files/zsh/init.zsh;
+    initContent = ''
+      source "$HOME/dotfiles/.config/zsh/init.zsh"
+    '';
 
     history = {
       size = 5000;
@@ -47,5 +49,8 @@
     };
   };
 
-  xdg.configFile."zsh/aliases.zsh".source = ../../../files/zsh/aliases.zsh;
+  xdg.configFile."zsh/init.zsh".source =
+    config.my.dotfile ".config/zsh/init.zsh";
+  xdg.configFile."zsh/aliases.zsh".source =
+    config.my.dotfile ".config/zsh/aliases.zsh";
 }

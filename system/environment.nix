@@ -2,5 +2,5 @@
   ...
 }:
 {
-  environment.etc."environment".source = ../files/system/environment;
+  environment.etc."environment".source = ../etc/environment;
 }

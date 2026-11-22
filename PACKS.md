@@ -4,7 +4,7 @@ Documento para revisar la taxonomía y anotar cambios, dudas y pedidos antes de 
 
 **Leyenda de origen**
 
-- `D` = ya está en `dependencies/`
+- `D` = ya estaba en los dotfiles originales
 - `P` = instalado como paquete explícito de pacman
 - `A` = instalado desde AUR (foreign)
 - `G` = instalado fuera de pacman (por ejemplo, `go install`)
@@ -362,7 +362,7 @@ No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto ne
 
 > Se retiran `sddm` y el tema SDDM. `greetd` reemplaza el login; el tema SDDM ya no aplica.
 >
-> El repo tenía un tema GRUB, pero el sistema arranca con **systemd-boot** y `/boot/grub/grub.cfg` no existe. El tema GRUB queda en el repo sin usarse.
+> El repo tenía un tema GRUB, pero el sistema arranca con **systemd-boot** y `/boot/grub/grub.cfg` no existe. El tema GRUB se eliminó.
 
 ### Wayland / Qt
 
@@ -394,7 +394,7 @@ No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto ne
 | Paquete | ¿Obligatorio? | Notas |
 |---|---|---|
 | `pipewire` | **Sí** | núcleo; lo requieren portales, Qt6, WirePlumber, etc. |
-| `wireplumber` | **Sí** | session manager; configs versionadas en `files/wireplumber/` |
+| `wireplumber` | **Sí** | session manager; configs versionadas en `.config/wireplumber/` |
 | `pipewire-pulse` | **Sí** | compatibilidad PulseAudio; lo usan Firefox, mpv, OBS, Zoom, etc. |
 | `libpulse` | **Sí** | librería cliente; la requieren muchísimas apps |
 | `pipewire-jack` | **Sí, por dependencias** | lo requieren `mpv`, `obs-studio`, `waybar`, `ffmpeg`, `portaudio` |
@@ -402,14 +402,14 @@ No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto ne
 | `pavucontrol` | Recomendado | en `daily`; tenés configuración propia |
 
 
-> Las configs de WirePlumber (`50-alsa-acp.conf`, `51-disable-acp-hda.lua`) están versionadas en `files/wireplumber/` y se instalan con Home Manager.
+> Las configs de WirePlumber (`50-alsa-acp.conf`, `51-disable-acp-hda.lua`) están versionadas en `.config/wireplumber/` y se instalan con Home Manager.
 
 ### Bluetooth
 
 | Paquete | ¿Necesario? | Notas |
 |---|---|---|
 | `bluez` | **Sí** | daemon/stack; servicio activo |
-| `bluez-utils` | **Sí** | provee `bluetoothctl`, usado por `hypr/scripts/bluetooth.sh` |
+| `bluez-utils` | **Sí** | provee `bluetoothctl`, usado por `.local/bin/bluetooth.sh` |
 
 
 ### Contenedores
@@ -470,7 +470,7 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 
 ## Inventario de revisión
 
-### Importantes que faltaban en `dependencies/`
+### Importantes que faltaban en los dotfiles originales
 
 - [x] `python`, `uv`
 - [x] `gcc`, `clang`, `llvm`, `cmake`
@@ -613,11 +613,11 @@ No limpiar a ciegas: algunos pueden ser dependencias de paquetes AUR.
 - LaTeX reducido a un mínimo recomendado, con colecciones opcionales.
 - `networkmanager` + `iwd`: iwd principal; NetworkManager con backend iwd para la universidad.
 - `iptables` conservado por dependencia de `iproute2`.
-- Configs de WirePlumber movidas a `files/wireplumber/` y gestionadas por Home Manager.
+- Configs de WirePlumber movidas a `.config/wireplumber/` y gestionadas por Home Manager.
 - Java de Neovim actualizado a `/usr/lib/jvm/default` (java-25).
 - `bootstrap/pacman-base.txt` reducido a delta; bootstrap con `chsh`, `--now` y `system-manager build` previo.
 - `mpv/input.conf` vacío eliminado.
-- Scripts de Hyprland envueltos con `makeWrapper` y dependencias declaradas.
-- Archivos de texto unificados en `files/` (`zsh`, `wireplumber`, `system`).
+- Scripts de Hyprland enlazados desde el repo a `~/.local/bin`; `work_flow` solo con `dev`.
+- Archivos de texto unificados en `.config/`, `.local/` y `etc/`, con symlinks directos al repo.
 - Agregado `bootstrap/restore-etc.sh` para restaurar backups de `/etc`.
 - LaTeX con `collection-langspanish` mediante `texlive.combine`.

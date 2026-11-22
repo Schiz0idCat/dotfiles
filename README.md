@@ -7,6 +7,19 @@ Este repo pasó de un instalador bash a una configuración declarativa con **Nix
 - **Arch Linux + pacman** para el sistema base (kernel, drivers, bootloader, servicios).
 - **Neovim queda independiente**: su paquete y plugins no se gestionan con Nix.
 
+## Estructura
+
+El repo refleja `$HOME` para todo lo que se enlaza:
+
+```text
+.config/    -> ~/.config
+.local/bin/ -> ~/.local/bin (archivo por archivo)
+.local/share/ -> ~/.local/share
+etc/        -> /etc (vía system-manager)
+```
+
+Las configuraciones y scripts se enlazan al repo con `mkOutOfStoreSymlink`, así que editarlos no requiere `home-manager switch`.
+
 ## Estado actual
 
 - Bootloader: **systemd-boot** (no GRUB). El tema GRUB del repo no se usa.
@@ -25,7 +38,7 @@ Este repo pasó de un instalador bash a una configuración declarativa con **Nix
   ```
 - Packs: `core` siempre, `daily` activo, `dev`/`games`/`hacking` apagados.
 - Docker: solo cliente/plugins en `dev`; el daemon se resuelve aparte (rootless o manual con `dockerd`).
-- Audio: las configs de WirePlumber ahora están versionadas en `files/wireplumber/`.
+- Audio: las configs de WirePlumber ahora están versionadas en `.config/wireplumber/`.
 
 ## Comandos
 
@@ -57,7 +70,7 @@ nix fmt
 Antes de evaluar el flake, los archivos nuevos tienen que estar trackeados por git:
 
 ```bash
-git add flake.nix flake.lock packs.nix home system bootstrap assets PACKS.md README.md
+git add .config .local etc flake.nix flake.lock packs.nix lib home system bootstrap PACKS.md README.md
 ```
 
 ## P0: aplicar system-manager y cambiar el login
@@ -108,7 +121,7 @@ Los dos scripts comparten `bootstrap/lib.sh`: backup de `/etc`, validación/apli
 - Dolphin, Zotero y Zoom también quedan en pacman/AUR: Dolphin por KDE/KIO, Zotero por el Firefox ESR inseguro de nixpkgs y Zoom porque el paquete está roto. Para AUR hace falta `yay` u otro helper.
 - Steam queda fuera del bootstrap porque requiere `multilib`; se instala a mano después de habilitarlo.
 - system-manager solo toca `/etc` y systemd. `/boot` y systemd-boot quedan manuales.
-- Los scripts de Hyprland se instalan como wrappers en `~/.local/bin`, con sus dependencias declaradas; Hyprlock/Hypridle usan esos wrappers.
-- Las configs de WirePlumber se instalan desde `files/wireplumber/`.
+- Los scripts de Hyprland se enlazan directamente desde `.local/bin/` al repo; `work_flow` solo se enlaza si `dev` está activo.
+- Las configs de WirePlumber se instalan desde `.config/wireplumber/`.
 - Home Manager en Arch avisa que falta el setup de GPU para paquetes Nix. El script aparece en la salida de `home-manager switch` y requiere sudo; sin eso, las apps GUI de Nix pueden no tener aceleración.
 - `PACKS.md` es la fuente de verdad de la taxonomía de paquetes.

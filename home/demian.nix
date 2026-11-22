@@ -16,6 +16,7 @@
     ./modules/wm.nix
     ./modules/apps.nix
     ./modules/audio.nix
+    ./modules/dotfile.nix
     ./modules/shell
     ./modules/fonts.nix
     ./modules/cursor.nix

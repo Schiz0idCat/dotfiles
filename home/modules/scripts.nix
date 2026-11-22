@@ -1,39 +1,33 @@
 {
-  pkgs,
+  config,
+  lib,
   ...
 }:
-let
-  scripts = pkgs.callPackage ../../pkgs/hypr-scripts.nix { };
-in
 {
-  home.file = {
-    ".local/bin/panels.sh" = {
-      source = "${scripts}/bin/panels.sh";
-      executable = true;
+  home.file =
+    {
+      ".local/bin/panels.sh" = {
+        source = config.my.dotfile ".local/bin/panels.sh";
+      };
+      ".local/bin/power.sh" = {
+        source = config.my.dotfile ".local/bin/power.sh";
+      };
+      ".local/bin/player.sh" = {
+        source = config.my.dotfile ".local/bin/player.sh";
+      };
+      ".local/bin/bluetooth.sh" = {
+        source = config.my.dotfile ".local/bin/bluetooth.sh";
+      };
+      ".local/bin/network.sh" = {
+        source = config.my.dotfile ".local/bin/network.sh";
+      };
+      ".local/bin/hdmi-audio" = {
+        source = config.my.dotfile ".local/bin/hdmi-audio";
+      };
+    }
+    // lib.optionalAttrs (builtins.elem "dev" config.my.enabledPacks) {
+      ".local/bin/work_flow" = {
+        source = config.my.dotfile ".local/bin/work_flow";
+      };
     };
-    ".local/bin/power.sh" = {
-      source = "${scripts}/bin/power.sh";
-      executable = true;
-    };
-    ".local/bin/player.sh" = {
-      source = "${scripts}/bin/player.sh";
-      executable = true;
-    };
-    ".local/bin/bluetooth.sh" = {
-      source = "${scripts}/bin/bluetooth.sh";
-      executable = true;
-    };
-    ".local/bin/network.sh" = {
-      source = "${scripts}/bin/network.sh";
-      executable = true;
-    };
-    ".local/bin/hdmi-audio" = {
-      source = "${scripts}/bin/hdmi-audio";
-      executable = true;
-    };
-    ".local/bin/work_flow" = {
-      source = "${scripts}/bin/work_flow";
-      executable = true;
-    };
-  };
 }

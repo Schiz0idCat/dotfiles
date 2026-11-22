@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   ...
 }:
@@ -14,6 +15,7 @@
     noto-fonts-color-emoji
   ];
 
-  # Se instala como conf.d para no pisar el fonts.conf que genera Home Manager.
-  xdg.configFile."fontconfig/conf.d/50-user.conf".source = ../../fontconfig/fonts.conf;
+  # Solo se enlaza el fragmento propio; Home Manager genera fonts.conf y conf.d.
+  xdg.configFile."fontconfig/conf.d/50-user.conf".source =
+    config.my.dotfile ".config/fontconfig/conf.d/50-user.conf";
 }
