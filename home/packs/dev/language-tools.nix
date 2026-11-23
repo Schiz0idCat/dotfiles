@@ -19,10 +19,13 @@
       python3
       uv
 
-      # Otros lenguajes
-      go
+      # Rust
       rustc
       cargo
+      clippy
+
+      # Otros lenguajes
+      go
       nodejs
       jdk
 
