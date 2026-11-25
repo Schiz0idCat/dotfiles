@@ -23,6 +23,8 @@
       rustc
       cargo
       clippy
+      rustfmt
+      rustPlatform.rustLibSrc
 
       # Otros lenguajes
       go
@@ -36,5 +38,10 @@
       # Cross-compile: descomentar cuando se use.
       # mingw-w64-gcc
     ];
+
+    home.sessionVariables = {
+      # rust-analyzer needs the standard library sources outside rustup.
+      RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
+    };
   };
 }

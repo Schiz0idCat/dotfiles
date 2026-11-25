@@ -1,3 +1,6 @@
+-- Load the custom rust-analyzer configuration from lua/lsp/rust_analyzer.lua.
+vim.lsp.config("rust_analyzer", require("lsp.rust_analyzer"))
+
 vim.lsp.enable({
     "bashls",
     "clangd",
