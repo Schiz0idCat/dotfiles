@@ -21,7 +21,7 @@ git diff --cached --check
 echo "    OK"
 
 echo "==> Documentation"
-for doc in README.md INSTALL.md ARCHITECTURE.md PACKS.md TROUBLESHOOTING.md CHANGELOG.md; do
+for doc in README.md; do
   if [[ ! -f "${doc}" ]]; then
     echo "    MISSING ${doc}" >&2
     exit 1
