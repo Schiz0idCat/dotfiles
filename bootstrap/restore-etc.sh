@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 #
-# Restaura los archivos de /etc respaldados por bootstrap/arch.sh o bootstrap/p0-system.sh.
+# Restore the /etc files backed up by bootstrap/arch.sh or bootstrap/p0-system.sh.
 #
-# Uso:
+# Usage:
 #   sudo ./bootstrap/restore-etc.sh --list
 #   sudo ./bootstrap/restore-etc.sh [BACKUP_DIR]
 #
 set -euo pipefail
 
 if [[ ${EUID} -ne 0 ]]; then
-  echo "Ejecutá este script con sudo/root." >&2
+  echo "Run this script with sudo/root." >&2
   exit 1
 fi
 
@@ -24,11 +24,11 @@ if [[ -z "${BACKUP_DIR}" ]]; then
 fi
 
 if [[ -z "${BACKUP_DIR}" || ! -d "${BACKUP_DIR}" ]]; then
-  echo "No encontré un backup. Usá --list para ver los disponibles." >&2
+  echo "No backup found. Use --list to see available backups." >&2
   exit 1
 fi
 
-echo "==> Restaurando desde: ${BACKUP_DIR}"
+echo "==> Restoring from: ${BACKUP_DIR}"
 
 restored=0
 for source in "${BACKUP_DIR}"/_etc_*; do
@@ -44,10 +44,10 @@ for source in "${BACKUP_DIR}"/_etc_*; do
 done
 
 if [[ "${restored}" -eq 0 ]]; then
-  echo "No había archivos _etc_* en ese backup." >&2
+  echo "No _etc_* files found in that backup." >&2
   exit 1
 fi
 
 echo
-echo "Restaurados ${restored} archivos."
-echo "Reiniciá o reiniciá el display manager para aplicar los cambios."
+echo "Restored ${restored} files."
+echo "Reboot or restart the display manager to apply the changes."

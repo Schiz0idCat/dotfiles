@@ -27,7 +27,7 @@
   home.homeDirectory = "/home/demian";
   home.stateVersion = "26.05";
 
-  # Requerido por Home Manager en distribuciones que no son NixOS.
+  # Required by Home Manager on non-NixOS distributions.
   targets.genericLinux.enable = true;
 
   programs.home-manager.enable = true;
@@ -43,6 +43,6 @@
       "vscode"
     ];
 
-  # Neovim queda intencionalmente fuera de Nix:
-  # su paquete y sus plugins se manejan con vim.pack/Mason.
+  # Neovim is intentionally kept outside Nix:
+  # its package and plugins are managed with vim.pack/Mason.
 }

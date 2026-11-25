@@ -1,46 +1,46 @@
-# Instalación desde cero
+# Fresh installation
 
-Guía para reconstruir este setup en una Arch Linux nueva. Está pensada para una **VM de prueba** o una instalación limpia, no para el sistema actual.
+Guide to rebuild this setup on a new Arch Linux install. It is intended for a **test VM** or a clean installation, not for the current system.
 
-## Requisitos
+## Requirements
 
 - Arch Linux `x86_64`.
-- Bootloader **systemd-boot**. El repo no gestiona GRUB ni `/boot`.
-- Usuario `demian` con sudo. El repo usa `/home/demian/dotfiles` por defecto.
-- Conexión a internet durante todo el proceso.
-- Espacio en disco: **30 GB o más**. Nix, TeX Live y las apps de `dev` ocupan bastante.
-- `git` instalado para clonar el repo.
+- **systemd-boot** bootloader. The repo does not manage GRUB or `/boot`.
+- User `demian` with sudo. The repo uses `/home/demian/dotfiles` by default.
+- Internet connection throughout the process.
+- Disk space: **30 GB or more**. Nix, TeX Live, and the `dev` apps take a fair amount.
+- `git` installed to clone the repo.
 
-Si el usuario no es `demian` o el repo va en otra ruta, hay que ajustar:
+If the user is not `demian` or the repo lives elsewhere, adjust:
 
 - `home/demian.nix` (`home.username`, `home.homeDirectory`).
-- `my.dotfilesDir` en `home/modules/dotfile.nix`.
-- `USER_NAME` en `bootstrap/arch.sh`.
+- `my.dotfilesDir` in `home/modules/dotfile.nix`.
+- `USER_NAME` in `bootstrap/arch.sh`.
 
-## 1. Instalar la base con archinstall
+## 1. Install the base with archinstall
 
-Desde el ISO de Arch:
+From the Arch ISO:
 
 ```bash
 archinstall
 ```
 
-Configuración recomendada:
+Recommended configuration:
 
-| Opción | Valor |
+| Option | Value |
 |---|---|
-| Perfil | `minimal` o `server`, **sin escritorio** |
+| Profile | `minimal` or `server`, **no desktop** |
 | Bootloader | `systemd-boot` |
 | Audio | `pipewire` |
-| Red | NetworkManager o iwd; dejar la conexión funcionando |
-| Usuario | `demian`, con sudo |
-| Paquetes adicionales | `git` |
+| Network | NetworkManager or iwd; leave the connection working |
+| User | `demian`, with sudo |
+| Additional packages | `git` |
 
-No hace falta instalar Hyprland ni Nix a mano: el bootstrap los instala. Los dotfiles se clonan en el paso 2.
+You do not need to install Hyprland or Nix by hand: the bootstrap installs them. The dotfiles are cloned in step 2.
 
-Reiniciar y entrar como `demian`.
+Reboot and log in as `demian`.
 
-## 2. Clonar el repo
+## 2. Clone the repo
 
 ```bash
 sudo pacman -S --needed git
@@ -48,36 +48,36 @@ git clone -b nix-migration https://github.com/schiz0idcat/dotfiles.git /home/dem
 cd /home/demian/dotfiles
 ```
 
-La rama `nix-migration` es la que tiene la migración. Cuando esté fusionada, alcanza con clonar `main`.
+The `nix-migration` branch contains the migration. Once it is merged, cloning `main` is enough.
 
-## 3. Ejecutar el bootstrap
+## 3. Run the bootstrap
 
 ```bash
 sudo ./bootstrap/arch.sh
 ```
 
-El script:
+The script:
 
-1. instala los paquetes de `bootstrap/pacman-base.txt`;
-2. cambia el shell a zsh;
-3. habilita iwd, Bluetooth, Nix, CUPS, reflector y greetd;
-4. activa flakes en `/etc/nix/nix.conf`;
-5. valida `system-manager` antes de tocar `/etc`;
-6. respalda los archivos de `/etc` que va a reemplazar;
-7. aplica Home Manager y system-manager;
-8. configura greetd y el setup de GPU;
-9. verifica greetd, `start-hyprland` y NetworkManager/iwd.
+1. installs the packages from `bootstrap/pacman-base.txt`;
+2. changes the shell to zsh;
+3. enables iwd, Bluetooth, Nix, CUPS, reflector, and greetd;
+4. enables flakes in `/etc/nix/nix.conf`;
+5. validates `system-manager` before touching `/etc`;
+6. backs up the `/etc` files it will replace;
+7. applies Home Manager and system-manager;
+8. configures greetd and the GPU setup;
+9. verifies greetd, `start-hyprland`, and NetworkManager/iwd.
 
-No fuerza el modo de red y no reinicia solo. Si `archinstall` dejó NetworkManager activo, después del bootstrap ejecutar:
+It does not force the network mode and does not reboot on its own. If `archinstall` left NetworkManager active, run this after the bootstrap:
 
 ```bash
 sudo ./bootstrap/net-mode.sh home
 iwctl
 ```
 
-y conectar el Wi-Fi desde `iwctl`.
+and connect the Wi-Fi from `iwctl`.
 
-## 4. Reiniciar y verificar
+## 4. Reboot and verify
 
 ```bash
 sudo reboot
@@ -85,50 +85,50 @@ sudo reboot
 
 Checklist:
 
-- [ ] greetd muestra el login de `tuigreet`.
-- [ ] Hyprland inicia con la configuración del repo.
-- [ ] Waybar, Kitty, Wofi y SwayNC funcionan.
-- [ ] `./bootstrap/check.sh` termina en `Checks OK`.
-- [ ] `./bootstrap/net-mode.sh status` muestra el modo esperado; en modo casa, iwd + systemd-networkd activos.
-- [ ] `/etc/systemd/network/20-wlan.network` existe y Wi-Fi obtiene IP por DHCP.
-- [ ] `code --version` muestra VS Code desde Nix.
-- [ ] `work_flow` existe y abre.
-- [ ] `pdflatex`, `biber`, `gcc`, `clangd`, `rustc` y `cargo` funcionan.
-- [ ] El audio y el micrófono funcionan sin `sof-firmware`.
-- [ ] `nix shell nixpkgs#mesa-demos -c glxinfo -B` muestra el renderer de la GPU.
+- [ ] greetd shows the `tuigreet` login.
+- [ ] Hyprland starts with the repo config.
+- [ ] Waybar, Kitty, Wofi, and SwayNC work.
+- [ ] `./bootstrap/check.sh` ends with `Checks OK`.
+- [ ] `./bootstrap/net-mode.sh status` shows the expected mode; in home mode, iwd + systemd-networkd are active.
+- [ ] `/etc/systemd/network/20-wlan.network` exists and Wi-Fi gets an IP over DHCP.
+- [ ] `code --version` shows VS Code from Nix.
+- [ ] `work_flow` exists and opens.
+- [ ] `pdflatex`, `biber`, `gcc`, `clangd`, `rustc`, and `cargo` work.
+- [ ] Audio and the microphone work without `sof-firmware`.
+- [ ] `nix shell nixpkgs#mesa-demos -c glxinfo -B` shows the GPU renderer.
 
-## 5. Pasos manuales después del bootstrap
+## 5. Manual steps after the bootstrap
 
-### Impresora
+### Printer
 
-CUPS viene instalado y habilitado por el bootstrap. Si no está activo:
+CUPS is installed and enabled by the bootstrap. If it is not active:
 
 ```bash
 sudo systemctl enable --now cups
 ```
 
-La impresora se configura aparte:
+The printer is configured separately:
 
 ```bash
-sudo hp-setup -i          # si es HP
-# o abrir http://localhost:631
+sudo hp-setup -i          # if it is an HP printer
+# or open http://localhost:631
 ```
 
 ### Steam
 
-Steam queda en pacman porque Nix en Arch tiene problemas con 32 bits, FHS y drivers. Requiere `multilib`:
+Steam stays in pacman because Nix on Arch has problems with 32-bit, FHS, and drivers. It requires `multilib`.
 
-Editar `/etc/pacman.conf`, descomentar las líneas de `[multilib]` e `Include`, y después:
+Edit `/etc/pacman.conf`, uncomment the `[multilib]` and `Include` lines, then:
 
 ```bash
 sudo pacman -Syu steam
 ```
 
-`minigalaxy` sí viene del pack `games` de Nix.
+`minigalaxy` comes from the `games` pack in Nix.
 
-### Zotero y Zoom
+### Zotero and Zoom
 
-Quedan en AUR. Instalar un helper si no existe:
+They stay in AUR. Install a helper if you do not have one:
 
 ```bash
 sudo pacman -S --needed base-devel
@@ -139,63 +139,63 @@ yay -S zotero zoom
 
 ### Docker
 
-El cliente está en `dev`, pero el daemon no. Dos opciones:
+The client is in `dev`, but the daemon is not. Two options:
 
-- rootless con `dockerd-rootless-setuptool.sh`;
+- rootless with `dockerd-rootless-setuptool.sh`;
 - manual: `sudo systemctl start docker`.
 
-## 6. Prueba en VM
+## 6. VM test
 
-La prueba más importante es reconstruir todo en una VM antes de confiar en el bootstrap.
+The most important test is rebuilding everything in a VM before trusting the bootstrap.
 
-1. Crear una VM con **8 GB de RAM** y **40 GB de disco**.
-2. Instalar Arch con `archinstall` siguiendo la sección 1.
-3. Tomar un snapshot antes del bootstrap.
-4. Clonar el repo y correr `sudo ./bootstrap/arch.sh`.
-5. Pasar el checklist de la sección 4.
-6. Opcional: probar `bootstrap/restore-etc.sh` dentro de la VM. En la máquina real no se ejecutó.
+1. Create a VM with **8 GB RAM** and **40 GB disk**.
+2. Install Arch with `archinstall` following section 1.
+3. Take a snapshot before the bootstrap.
+4. Clone the repo and run `sudo ./bootstrap/arch.sh`.
+5. Go through the checklist in section 4.
+6. Optional: test `bootstrap/restore-etc.sh` inside the VM. It has not been run on the real machine.
 
-Si algo falla, restaurar el snapshot y corregir el script antes de volver a probar.
+If something fails, restore the snapshot and fix the script before testing again.
 
-## 7. Recuperación
+## 7. Recovery
 
-Guía ampliada: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
+Extended guide: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).
 
-Si greetd no arranca, entrar por TTY con `Ctrl+Alt+F2`:
+If greetd does not start, log in through a TTY with `Ctrl+Alt+F2`:
 
 ```bash
 sudo systemctl status greetd
 journalctl -u greetd -n 50
-Hyprland          # arranca la sesión a mano
+Hyprland          # starts the session manually
 ```
 
-Si se rompió `/etc`:
+If `/etc` is broken:
 
 ```bash
 sudo ./bootstrap/restore-etc.sh --list
 sudo ./bootstrap/restore-etc.sh /var/backups/nix-arch-...
 ```
 
-Si Home Manager quedó roto:
+If Home Manager is broken:
 
 ```bash
 home-manager generations
 home-manager switch --rollback
 ```
 
-Si no hay red:
+If there is no network:
 
 ```bash
 ./bootstrap/net-mode.sh status
 sudo ./bootstrap/net-mode.sh home
-# o
+# or
 sudo ./bootstrap/net-mode.sh university
 ```
 
-## Limitaciones conocidas
+## Known limitations
 
-- `/etc` pasa por el store de Nix; editar `etc/` requiere `system-manager switch`.
-- system-manager no tiene rollback propio; los backups son la red de seguridad.
-- `/boot` y systemd-boot son manuales.
-- Los huérfanos de pacman no se limpian; hay un formateo previsto.
-- El repo asume el usuario `demian` y la ruta `/home/demian/dotfiles`.
+- `/etc` goes through the Nix store; editing `etc/` requires `system-manager switch`.
+- system-manager has no rollback of its own; backups are the safety net.
+- `/boot` and systemd-boot are manual.
+- Orphaned pacman packages are not cleaned up; a format is planned.
+- The repo assumes user `demian` and path `/home/demian/dotfiles`.

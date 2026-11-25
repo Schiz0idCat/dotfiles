@@ -1,65 +1,70 @@
 # Changelog
 
-Cambios relevantes del repo. El detalle línea por línea está en `git log`.
+Relevant repo changes. Line-by-line detail is in `git log`.
 
-## 2026-11-22 — P4: documentación
+## 2026-11-25 — English translation
 
-- Agregado `ARCHITECTURE.md` con decisiones, capas, modelo de symlinks, packs y guía de extensión.
-- Agregado `TROUBLESHOOTING.md` con diagnóstico de login, red, audio, CUPS, Home Manager y system-manager.
-- Agregado este `CHANGELOG.md` y movido el historial que estaba en `PACKS.md`.
-- `README.md` con mapa completo del repo, tabla de “dónde editar cada cosa” e índice de documentación.
-- `PACKS.md` sin la sección vacía de peticiones; actualizadas las notas de red, `vscode` y `sof-firmware`.
-- `INSTALL.md` con el modo de red aclarado y `hp-setup` con sudo.
-- `bootstrap/check.sh` verifica que existan los documentos principales.
+- Translated the documentation, script messages, and code comments to English.
+- No functional changes.
 
-## 2026-11-22 — P3: validación y consistencia
+## 2026-11-22 — P4: documentation
 
-- `bootstrap/pacman-base.txt` incluye `cups`, `hplip` y `reflector`.
-- `bootstrap/arch.sh` filtra comentarios y líneas vacías, habilita CUPS y reflector y ya no deshabilita `reflector.timer`.
-- `bootstrap/arch.sh` y `bootstrap/p0-system.sh` ya no sugieren SDDM como fallback.
-- `bootstrap/net-mode.sh` permite `status` sin root y persiste el modo elegido.
-- Configuraciones `20-ethernet/wlan/wwan.network` versionadas en `etc/systemd/network/` y gestionadas por system-manager.
-- Agregada `INSTALL.md`.
-- Validado: greetd activo, micrófono, GPU Intel/Mesa, Bluetooth y red iwd + systemd-networkd.
-- Pendiente: CUPS apagado, salida de audio, cambio a modo universidad, reinicio real y prueba en VM.
+- Added `ARCHITECTURE.md` with decisions, layers, symlink model, packs, and the extension guide.
+- Added `TROUBLESHOOTING.md` with diagnostics for login, network, audio, CUPS, Home Manager, and system-manager.
+- Added this `CHANGELOG.md` and moved the history that was in `PACKS.md`.
+- `README.md` with the full repo map, a “where to edit what” table, and a documentation index.
+- `PACKS.md` without the empty requests section; updated network, `vscode`, and `sof-firmware` notes.
+- `INSTALL.md` with the network mode clarified and `hp-setup` using sudo.
+- `bootstrap/check.sh` checks that the main documents exist.
 
-## 2026-11-22 — P2: consolidación
+## 2026-11-22 — P3: validation and consistency
 
-- Ruta del repo centralizada en `my.dotfilesDir`.
-- Agregado `bootstrap/check.sh`.
-- Home Manager y system-manager fijados al `flake.lock` como paquetes del flake.
-- Agregado `bootstrap/net-mode.sh`.
-- Documentación sincronizada con el estado real.
-- Limpieza de generaciones y store de Nix (4.9 GiB liberados).
+- `bootstrap/pacman-base.txt` includes `cups`, `hplip`, and `reflector`.
+- `bootstrap/arch.sh` filters comments and blank lines, enables CUPS and reflector, and no longer disables `reflector.timer`.
+- `bootstrap/arch.sh` and `bootstrap/p0-system.sh` no longer suggest SDDM as a fallback.
+- `bootstrap/net-mode.sh` allows `status` without root and persists the chosen mode.
+- `20-ethernet/wlan/wwan.network` configs versioned in `etc/systemd/network/` and managed by system-manager.
+- Added `INSTALL.md`.
+- Validated: greetd active, microphone, Intel/Mesa GPU, Bluetooth, and iwd + systemd-networkd.
+- Pending: CUPS off, audio output, university mode switch, real reboot, and VM test.
 
-## 2026-11-22 — P1: limpieza de Arch
+## 2026-11-22 — P2: consolidation
 
-- Retirados: `sddm`, `plasma-desktop`, `tailscale`, `postgresql`, `rustup`, `blueman`, `bluez-obex`, `appmenu-gtk-module`, `ttf-ms-fonts`, `whisper.cpp-cuda-bin`, `yt-dlp`, `ani-cli`, `rustdesk`, `shotcut`, `translate-shell`, `python-termcolor`, `eclipse-clp`, `coin-or-mp` y `code` de pacman.
-- VS Code de Microsoft instalado desde Nix como `vscode`.
-- Login con greetd; SDDM eliminado.
-- Conservados `cups`, `hplip`, `reflector`, `steam`, `dolphin`, `zotero` y `zoom`.
-- Huérfanos de pacman no limpiados por decisión: hay formateo previsto.
+- Repo path centralized in `my.dotfilesDir`.
+- Added `bootstrap/check.sh`.
+- Home Manager and system-manager pinned to `flake.lock` as flake packages.
+- Added `bootstrap/net-mode.sh`.
+- Documentation synchronized with the real state.
+- Cleaned up generations and the Nix store (4.9 GiB freed).
 
-## Migración inicial
+## 2026-11-22 — P1: Arch cleanup
 
-- `dolphin` movido de `core` a `daily`.
-- `vim` agregado a `core`.
-- `openssh` movido a `dev.tools`.
-- `pavucontrol` movido a `daily`.
-- `obs-studio` movido a Productividad.
-- `docker`, `docker-buildx` y `docker-compose` movidos a `dev/containers`.
-- `games` reducido a `steam` (pacman) y `minigalaxy` (Nix).
-- `dev` reorganizado en `language-tools/<lenguaje>`.
-- LaTeX reducido a `texliveSmall.withPackages` con `collection-langspanish` y `biber`.
-- `gcc` + `clang-tools` para evitar el choque de `bin/c++`; `clang` queda del sistema.
-- Audio reducido a `pipewire`, `wireplumber`, `pipewire-pulse`, `libpulse`, `pipewire-jack` y `pipewire-alsa`.
-- `sof-firmware` retirado; micrófono probado sin él.
-- Configs de WirePlumber movidas a `.config/wireplumber/` y gestionadas por Home Manager.
-- Java de Neovim actualizado a `/usr/lib/jvm/default` (java-25).
-- `bootstrap/pacman-base.txt` reducido a delta; bootstrap con `chsh`, `--now` y `system-manager build` previo.
-- `mpv/input.conf` vacío eliminado.
-- Scripts de Hyprland enlazados desde el repo a `~/.local/bin`; `work_flow` solo con `dev`.
-- Archivos de texto unificados en `.config/`, `.local/` y `etc/`, con symlinks directos al repo.
-- Agregado `bootstrap/restore-etc.sh`.
-- Detectado que el bootloader real es systemd-boot; el tema GRUB no se usa.
-- `iptables` conservado por dependencia de `iproute2`.
+- Removed: `sddm`, `plasma-desktop`, `tailscale`, `postgresql`, `rustup`, `blueman`, `bluez-obex`, `appmenu-gtk-module`, `ttf-ms-fonts`, `whisper.cpp-cuda-bin`, `yt-dlp`, `ani-cli`, `rustdesk`, `shotcut`, `translate-shell`, `python-termcolor`, `eclipse-clp`, `coin-or-mp`, and pacman `code`.
+- Microsoft VS Code installed from Nix as `vscode`.
+- Login with greetd; SDDM removed.
+- Kept `cups`, `hplip`, `reflector`, `steam`, `dolphin`, `zotero`, and `zoom`.
+- Pacman orphans not cleaned up by decision: a format is planned.
+
+## Initial migration
+
+- `dolphin` moved from `core` to `daily`.
+- `vim` added to `core`.
+- `openssh` moved to `dev.tools`.
+- `pavucontrol` moved to `daily`.
+- `obs-studio` moved to Productivity.
+- `docker`, `docker-buildx`, and `docker-compose` moved to `dev/containers`.
+- `games` reduced to `steam` (pacman) and `minigalaxy` (Nix).
+- `dev` reorganized into `language-tools/<language>`.
+- LaTeX reduced to `texliveSmall.withPackages` with `collection-langspanish` and `biber`.
+- `gcc` + `clang-tools` to avoid the `bin/c++` conflict; `clang` stays on the system.
+- Audio reduced to `pipewire`, `wireplumber`, `pipewire-pulse`, `libpulse`, `pipewire-jack`, and `pipewire-alsa`.
+- `sof-firmware` removed; microphone tested without it.
+- WirePlumber configs moved to `.config/wireplumber/` and managed by Home Manager.
+- Neovim Java updated to `/usr/lib/jvm/default` (java-25).
+- `bootstrap/pacman-base.txt` reduced to a delta; bootstrap with `chsh`, `--now`, and a prior `system-manager build`.
+- Empty `mpv/input.conf` removed.
+- Hyprland scripts linked from the repo to `~/.local/bin`; `work_flow` only with `dev`.
+- Text files unified under `.config/`, `.local/`, and `etc/`, with direct symlinks to the repo.
+- Added `bootstrap/restore-etc.sh`.
+- Detected that the real bootloader is systemd-boot; the GRUB theme is unused.
+- `iptables` kept as a dependency of `iproute2`.

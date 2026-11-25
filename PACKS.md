@@ -1,78 +1,78 @@
-# Packs de paquetes
+# Package packs
 
-Documento de referencia de la taxonomía: qué paquete va en cada pack, de dónde sale y por qué. Para aplicar un cambio, editar `packs.nix` o el módulo del pack y registrar el cambio en [`CHANGELOG.md`](CHANGELOG.md).
+Reference document for the taxonomy: which package goes in each pack, where it comes from, and why. To apply a change, edit `packs.nix` or the pack module and record the change in [`CHANGELOG.md`](CHANGELOG.md).
 
-**Leyenda de origen**
+**Origin legend**
 
-- `D` = ya estaba en los dotfiles originales
-- `P` = instalado como paquete explícito de pacman
-- `A` = instalado desde AUR (foreign)
-- `G` = instalado fuera de pacman (por ejemplo, `go install`)
-- `N` = nuevo respecto de los dotfiles originales; puede estar ya declarado en un pack
-- `S` = capa de sistema; no va en packs de usuario
+- `D` = already present in the original dotfiles
+- `P` = installed as an explicit pacman package
+- `A` = installed from AUR (foreign)
+- `G` = installed outside pacman (for example, `go install`)
+- `N` = new relative to the original dotfiles; it may already be declared in a pack
+- `S` = system layer; it does not go in user packs
 
-> `hacking` queda **solo con categorías**, sin paquetes declarados por ahora.
+> `hacking` has **categories only**, with no packages declared yet.
 
 ---
 
-## Resumen de packs
+## Pack summary
 
-| Pack | Estado actual | ¿Conmutable? | Alcance |
+| Pack | Current state | Toggleable? | Scope |
 |---|---|---|---|
-| `core` | siempre activo | no | WM, shell, terminal, editor, CLI base, fuentes |
-| `daily` | activo | sí | navegador, multimedia, oficina, productividad |
-| `dev` | activo | sí | lenguajes, compiladores, DB, herramientas |
-| `games` | activo | sí | Steam y cliente de GOG |
-| `hacking` | apagado | sí | solo categorías por ahora |
-| `system` | capa aparte | no | `/etc`, boot, servicios, drivers, login |
+| `core` | always active | no | WM, shell, terminal, editor, base CLI, fonts |
+| `daily` | active | yes | browser, multimedia, office, productivity |
+| `dev` | active | yes | languages, compilers, databases, tools |
+| `games` | active | yes | Steam and GOG client |
+| `hacking` | off | yes | categories only for now |
+| `system` | separate layer | no | `/etc`, boot, services, drivers, login |
 
-> Estado en `packs.nix`: `daily`, `dev` y `games` activos; `hacking` apagado.
+> State in `packs.nix`: `daily`, `dev`, and `games` active; `hacking` off.
 
 ---
 
-## `core` — siempre activo
+## `core` — always active
 
-### WM / escritorio
+### WM / desktop
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `hyprland` | D/P | compositor; el binario sigue en pacman |
+| `hyprland` | D/P | compositor; the binary stays in pacman |
 | `hypridle` | D/P | |
 | `hyprlock` | D/P | |
 | `hyprpaper` | D/P | |
 | `hyprsunset` | D/P | |
-| `hyprshot` | D/P | en Nix, con `grim`/`slurp`/`wl-clipboard` |
-| `xdg-desktop-portal-hyprland` | D/P | portal; también puede ir en `system` |
+| `hyprshot` | D/P | Nix version, with `grim`/`slurp`/`wl-clipboard` |
+| `xdg-desktop-portal-hyprland` | D/P | portal; could also go in `system` |
 | `waybar` | D/P | |
 | `wofi` | D/P | |
 | `swaync` | D/P | |
 | `wl-clipboard` | D/P | |
 | `capitaine-cursors` | D/P | |
 
-> `appmenu-gtk-module` se retira: era solo un módulo de menú global GTK, sin uso en Hyprland/Waybar.
+> `appmenu-gtk-module` is removed: it was only a GTK global-menu module, unused in Hyprland/Waybar.
 
 ### Terminal / shell
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
 | `kitty` | D/P | |
 | `zsh` | D/P | |
-| `oh-my-zsh` | D | en Nix va por `programs.zsh.oh-my-zsh` |
+| `oh-my-zsh` | D | in Nix it goes through `programs.zsh.oh-my-zsh` |
 | `zsh-autosuggestions` | D/P | |
 | `zsh-syntax-highlighting` | D/P | |
-| `fzf-tab` | D/P | en Nix: `zsh-fzf-tab` |
+| `fzf-tab` | D/P | in Nix: `zsh-fzf-tab` |
 | `oh-my-posh` | D/A | |
 
 ### Editor
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `neovim` | D/P | config y plugins independientes (`vim.pack`) |
-| `vim` | P | alta confirmada; fallback de Neovim |
+| `neovim` | D/P | config and plugins are independent (`vim.pack`) |
+| `vim` | P | confirmed addition; Neovim fallback |
 
-### CLI base
+### Base CLI
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
 | `curl` | D/N | |
 | `wget` | D/P | |
@@ -85,18 +85,18 @@ Documento de referencia de la taxonomía: qué paquete va en cada pack, de dónd
 | `ncdu` | D/P | |
 | `brightnessctl` | D/P | |
 | `7zip` | P | |
-| `imagemagick` | P | lo usa `panels.sh` |
-| `playerctl` | P | lo usa `player.sh` |
+| `imagemagick` | P | used by `panels.sh` |
+| `playerctl` | P | used by `player.sh` |
 
-> `openssh` pasa a `dev.tools`. `pavucontrol` pasa a `daily`.
+> `openssh` moves to `dev.tools`. `pavucontrol` moves to `daily`.
 
-### Fuentes
+### Fonts
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `fontconfig` | D/P | en Nix va por `fonts.fontconfig` |
+| `fontconfig` | D/P | in Nix it goes through `fonts.fontconfig` |
 | `ttf-jetbrains-mono-nerd` | D/P | |
-| `ttf-arimo-nerd` | D/A | en Nix: `nerd-fonts.arimo` |
+| `ttf-arimo-nerd` | D/A | in Nix: `nerd-fonts.arimo` |
 | `ttf-opensans` | D/P | |
 | `noto-fonts` | D/P | |
 | `noto-fonts-cjk` | D/P | |
@@ -105,379 +105,379 @@ Documento de referencia de la taxonomía: qué paquete va en cada pack, de dónd
 
 ---
 
-## `daily` — uso diario / trabajo
+## `daily` — daily use / work
 
-### Archivos
+### Files
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `dolphin` | D/P | movido desde `core` |
+| `dolphin` | D/P | moved from `core` |
 
-### Navegadores
+### Browsers
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `brave-bin` | D/A | en Nix: `brave` |
+| `brave-bin` | D/A | in Nix: `brave` |
 | `firefox` | P | |
 
 ### Multimedia
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `spotify-launcher` | D/P | en Nix: `spotify` (unfree) |
-| `mpv` | D/P | sin `yt-dlp`; si se necesita reproducir URLs, se reinstala |
-> Se retiran `yt-dlp` y `ani-cli`.
+| `spotify-launcher` | D/P | in Nix: `spotify` (unfree) |
+| `mpv` | D/P | without `yt-dlp`; reinstall it if URL playback is needed |
+> `yt-dlp` and `ani-cli` are removed.
 
-### Oficina
+### Office
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `libreoffice-fresh` | D/P | en Nix: `libreoffice` |
+| `libreoffice-fresh` | D/P | in Nix: `libreoffice` |
 
-### Productividad
+### Productivity
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
 | `obsidian` | P | |
-| `zotero` | A | queda en AUR: nixpkgs arrastra un Firefox ESR inseguro |
+| `zotero` | A | stays in AUR: nixpkgs pulls in an insecure Firefox ESR |
 | `anki` | P | |
-| `obs-studio` | P | movido desde `Creativo` |
+| `obs-studio` | P | moved from `Creative` |
 
-### Social / remoto
+### Social / remote
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
 | `discord` | D/P | unfree |
-| `zoom` | A | queda en AUR: el paquete de nixpkgs está roto |
+| `zoom` | A | stays in AUR: the nixpkgs package is broken |
 
-> Se retira `rustdesk`.
+> `rustdesk` is removed.
 
-### Otros
+### Other
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
 | `qbittorrent` | P | |
-| `pavucontrol` | P | control de audio; tenés `~/.config/pavucontrol.ini` |
+| `pavucontrol` | P | audio control; you have `~/.config/pavucontrol.ini` |
 
-> Se retira `translate-shell`. La categoría `Creativo` desaparece: `shotcut` se retira y `obs-studio` pasa a Productividad.
+> `translate-shell` is removed. The `Creative` category disappears: `shotcut` is removed and `obs-studio` moves to Productivity.
 
 ---
 
-## `dev` — programación
+## `dev` — programming
 
 ### `dev/language-tools/c-cpp`
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `gcc` | P | compilador GNU |
-| `clang-tools` | P | clangd, clang-format, clang-tidy; el compilador `clang` queda del sistema para evitar choque de `c++` |
-| `llvm` | P | infraestructura de Clang; normalmente dependencia |
-| `cmake` | P | sistema de build |
+| `gcc` | P | GNU compiler |
+| `clang-tools` | P | clangd, clang-format, clang-tidy; the `clang` compiler stays on the system to avoid the `c++` conflict |
+| `llvm` | P | Clang infrastructure; usually a dependency |
+| `cmake` | P | build system |
 
 ### `dev/language-tools/python`
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
 | `python` | P | |
-| `uv` | P | reemplaza `pip` y `pipx` para la mayoría de los casos |
-| `python-pip` | P | opcional; solo si se usa `pip` fuera de `uv` |
-| `python-pipx` | P | opcional; `uv tool` cubre lo mismo |
+| `uv` | P | replaces `pip` and `pipx` for most cases |
+| `python-pip` | P | optional; only if `pip` is used outside `uv` |
+| `python-pipx` | P | optional; `uv tool` covers the same use case |
 
-> Se retira `python-termcolor`.
+> `python-termcolor` is removed.
 
 ### `dev/language-tools/go`
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
 | `go` | D/P | |
 
 ### `dev/language-tools/rust`
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `rust` | N | paquete Arch que provee `rustc` + `cargo`; en Nix se declaran `rustc` y `cargo`. Reemplaza a `rustup`. |
+| `rust` | N | Arch package that provides `rustc` + `cargo`; in Nix, `rustc` and `cargo` are declared. Replaces `rustup`. |
 
 ### `dev/language-tools/node`
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `nodejs` | P | incluye `npm`; no declarar `npm` aparte |
+| `nodejs` | P | includes `npm`; do not declare `npm` separately |
 
 ### `dev/language-tools/java`
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `jdk25-openjdk` | P | la config de Neovim apunta a Java 24/11; corregir en Neovim |
+| `jdk25-openjdk` | P | Neovim config points to Java 24/11; fix it in Neovim |
 
 ### `dev/language-tools/latex`
 
-Mínimo recomendado:
+Recommended minimum:
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
 | `texlive-basic` | P | base |
 | `texlive-latex` | P | LaTeX |
-| `texlive-latexrecommended` | P | paquetes recomendados |
-| `texlive-bin` | P | binarios |
-| `texlive-langspanish` | P | español |
-| `biber` | P | solo si se usa `biblatex` |
+| `texlive-latexrecommended` | P | recommended packages |
+| `texlive-bin` | P | binaries |
+| `texlive-langspanish` | P | Spanish |
+| `biber` | P | only if `biblatex` is used |
 
-Opcionales según uso:
+Optional depending on use:
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `texlive-mathscience` | P | matemática/ciencia |
-| `texlive-pictures` | P | TikZ/dibujos |
-| `texlive-latexextra` | P | colección extra grande |
-| `texlive-fontsrecommended` | P | fuentes |
-| `texlive-binextra` | P | binarios extra |
-| `texlive-bibtexextra` | P | estilos bibliográficos |
-| `texlive-plaingeneric` | P | paquetes genéricos |
+| `texlive-mathscience` | P | math/science |
+| `texlive-pictures` | P | TikZ/drawings |
+| `texlive-latexextra` | P | very large collection |
+| `texlive-fontsrecommended` | P | fonts |
+| `texlive-binextra` | P | extra binaries |
+| `texlive-bibtexextra` | P | bibliography styles |
+| `texlive-plaingeneric` | P | generic packages |
 
-> TeX Live es modular en Arch. Hoy ocupa ~700 MB; con el mínimo se baja a ~125 MB.
+> TeX Live is modular on Arch. It currently takes ~700 MB; the minimum brings it down to ~125 MB.
 >
-> En el módulo Nix actual se instala `texliveSmall.withPackages` con `collection-langspanish` y `biber`.
+> The current Nix module installs `texliveSmall.withPackages` with `collection-langspanish` and `biber`.
 
 ### `dev/language-tools/cross`
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `mingw-w64-gcc` | P | compilación cruzada para Windows |
+| `mingw-w64-gcc` | P | cross-compilation for Windows |
 
 ### `dev/databases`
 
-No se declara PostgreSQL. Se maneja por proyecto, sin Nix. Si algún proyecto necesita el cliente, se instala aparte.
+PostgreSQL is not declared. It is handled per project, without Nix. If a project needs the client, install it separately.
 
 ### `dev/tools`
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
 | `git` | P | |
-| `git-filter-repo` | P | reescribir historia de Git |
+| `git-filter-repo` | P | rewrite Git history |
 | `lazygit` | D/P | |
 | `github-cli` | D/P | |
-| `dbeaver-bin` | P | en Nix: `dbeaver-bin` |
-| `code` | — | eliminado de pacman; en Nix se usa `vscode` |
+| `dbeaver-bin` | P | in Nix: `dbeaver-bin` |
+| `code` | — | removed from pacman; in Nix, use `vscode` |
 | `opencode` | P | |
-| `openssh` | P | cliente SSH; movido desde `core` |
+| `openssh` | P | SSH client; moved from `core` |
 
 ### `dev/containers`
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `docker` | P | motor + CLI; el daemon se resuelve aparte |
-| `docker-buildx` | P | plugin de BuildKit |
-| `docker-compose` | P | plugin de Compose v2 |
+| `docker` | P | engine + CLI; the daemon is handled separately |
+| `docker-buildx` | P | BuildKit plugin |
+| `docker-compose` | P | Compose v2 plugin |
 
-> El daemon de Docker **no** va en `system`. Opciones: Docker rootless como servicio de usuario, o levantar `dockerd` a mano cuando se use. Si no se usa, se pueden omitir los tres.
+> The Docker daemon does **not** go in `system`. Options: rootless Docker as a user service, or start `dockerd` manually when needed. If unused, all three can be omitted.
 
 ---
 
-## `games` — Steam y GOG
+## `games` — Steam and GOG
 
-> Principio: el pack contiene **herramientas**, no juegos individuales.
+> Principle: the pack contains **tools**, not individual games.
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `steam` | P | queda en pacman/Flatpak; Nix en Arch da problemas por 32 bits/FHS/drivers |
-| `minigalaxy` | N | cliente nativo de GOG para Linux |
+| `steam` | P | stays in pacman/Flatpak; Nix on Arch has 32-bit/FHS/driver issues |
+| `minigalaxy` | N | native GOG client for Linux |
 
 ---
 
-## `hacking` — solo categorías (sin paquetes por ahora)
+## `hacking` — categories only (no packages yet)
 
-> No declarar paquetes hasta saber cuáles se usan.
+> Do not declare packages until it is clear which ones are used.
 
-### Reconocimiento / OSINT
+### Recon / OSINT
 
-- [ ] Definir herramientas
-- [ ] Definir si van al pack o a un devShell
+- [ ] Define tools
+- [ ] Decide whether they go in the pack or a devShell
 
 ### Web
 
-- [ ] Definir herramientas
+- [ ] Define tools
 
-### Redes e infraestructura
+### Networks and infrastructure
 
-- [ ] Definir herramientas
-- [ ] Tener en cuenta capabilities/root
+- [ ] Define tools
+- [ ] Keep capabilities/root in mind
 
 ### Wireless
 
-- [ ] Definir herramientas
-- [ ] Suele necesitar modo monitor y permisos especiales
+- [ ] Define tools
+- [ ] Usually needs monitor mode and special permissions
 
-### Credenciales
+### Credentials
 
-- [ ] Definir herramientas
+- [ ] Define tools
 
-### Explotación
+### Exploitation
 
-- [ ] Definir herramientas
+- [ ] Define tools
 
-### Post-explotación / Active Directory
+### Post-exploitation / Active Directory
 
-- [ ] Definir herramientas
+- [ ] Define tools
 
-### Reversing / forense
+### Reversing / forensics
 
-- [ ] Definir herramientas
+- [ ] Define tools
 
-### Utilidades
+### Utilities
 
-- [ ] Wordlists, proxies, herramientas de apoyo
+- [ ] Wordlists, proxies, supporting tools
 
-### Notas para cuando se declaren
+### Notes for when they are declared
 
-- En nixpkgs, el cracker es `thc-hydra`; `hydra` es el sistema de CI.
-- `wireshark`, `tcpdump`, `nmap`, `arp-scan` necesitan capabilities; en Nix no se crean wrappers automáticamente.
-- **Capabilities**: permisos especiales a nivel de kernel para hacer cosas privilegiadas sin ser root (por ejemplo, capturar tráfico de red). Si alguna herramienta las necesita, se resuelve fuera del pack: se deja en pacman o se crea un wrapper con system-manager. Por ahora no se declara nada.
-- Algunas herramientas son unfree o dependen de Java.
-- Las que ya están instaladas se listan en el inventario de revisión, no como parte del pack.
+- In nixpkgs, the cracker is `thc-hydra`; `hydra` is the CI system.
+- `wireshark`, `tcpdump`, `nmap`, and `arp-scan` need capabilities; Nix does not create wrappers automatically.
+- **Capabilities**: special kernel-level permissions that let a binary do privileged things without being root (for example, capturing network traffic). If a tool needs them, it is handled outside the pack: keep it in pacman or create a wrapper with system-manager. Nothing is declared for now.
+- Some tools are unfree or depend on Java.
+- Tools that are already installed are listed in the review inventory, not as part of the pack.
 
 ---
 
-## `system` — capa aparte (no es pack)
+## `system` — separate layer (not a pack)
 
 ### Base
 
-| Paquete | ¿Viene con Arch? | Notas |
+| Package | Comes with Arch? | Notes |
 |---|---|---|
-| `base` | Sí | meta paquete base |
-| `systemd` / `pacman` | Sí | parte de `base` |
-| `linux` | No en `base`; lo instala el instalador | kernel |
-| `linux-firmware` | No en `base`; lo instala el instalador | firmware |
-| `intel-ucode` | Lo instala el instalador en Intel | recomendado |
-| `btrfs-progs` | No | necesario porque usás btrfs |
-| `efibootmgr` | No | necesario para EFI |
-| `exfatprogs` | No | opcional; solo si usás exFAT |
-| `base-devel` | **No** | necesario para `makepkg`/AUR/yay |
-| `linux-headers` | **No** | opcional; solo para compilar módulos/DKMS |
-| `nix` | No | instalado aparte |
+| `base` | Yes | base meta package |
+| `systemd` / `pacman` | Yes | part of `base` |
+| `linux` | Not in `base`; the installer adds it | kernel |
+| `linux-firmware` | Not in `base`; the installer adds it | firmware |
+| `intel-ucode` | The installer adds it on Intel | recommended |
+| `btrfs-progs` | No | required because you use btrfs |
+| `efibootmgr` | No | required for EFI |
+| `exfatprogs` | No | optional; only if you use exFAT |
+| `base-devel` | **No** | required for `makepkg`/AUR/yay |
+| `linux-headers` | **No** | optional; only for building modules/DKMS |
+| `nix` | No | installed separately |
 
 ### Boot / login
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `systemd-boot` | S | bootloader actual; parte de systemd; `/boot` se gestiona a mano |
-| `greetd` + `greetd-tuigreet` | P/S | login elegido |
+| `systemd-boot` | S | current bootloader; part of systemd; `/boot` is managed by hand |
+| `greetd` + `greetd-tuigreet` | P/S | chosen login |
 
-> Se retiran `sddm` y el tema SDDM. `greetd` reemplaza el login; el tema SDDM ya no aplica.
+> `sddm` and the SDDM theme are removed. `greetd` replaces the login; the SDDM theme no longer applies.
 >
-> El repo tenía un tema GRUB, pero el sistema arranca con **systemd-boot** y `/boot/grub/grub.cfg` no existe. El tema GRUB se eliminó.
+> The repo had a GRUB theme, but the system boots with **systemd-boot** and `/boot/grub/grub.cfg` does not exist. The GRUB theme was removed.
 
 ### Wayland / Qt
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `qt5-wayland` | P/S | runtime para apps Qt en Wayland |
-| `qt6-wayland` | P/S | runtime para apps Qt en Wayland |
+| `qt5-wayland` | P/S | runtime for Qt apps on Wayland |
+| `qt6-wayland` | P/S | runtime for Qt apps on Wayland |
 
-> `qt6-base`, `qt6-svg` y `qt6-multimedia-ffmpeg` no se declaran explícitamente: vienen como dependencias de apps o del tema SDDM retirado.
+> `qt6-base`, `qt6-svg`, and `qt6-multimedia-ffmpeg` are not declared explicitly: they come as dependencies of apps or the removed SDDM theme.
 
-### Red
+### Network
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `iwd` | P/S | Wi-Fi principal |
-| `networkmanager` | P/S | solo para la red de la universidad; configurar con backend iwd |
-| `iptables` | P/S | **se queda**: es dependencia de `iproute2`, que es parte de `base` |
+| `iwd` | P/S | main Wi-Fi backend |
+| `networkmanager` | P/S | only for the university network; configure with the iwd backend |
+| `iptables` | P/S | **stays**: it is a dependency of `iproute2`, which is part of `base` |
 
-> El cliente SSH está en `dev.tools`; el servidor SSH no se declara.
+> The SSH client is in `dev.tools`; the SSH server is not declared.
 >
-> `iwd` es el Wi-Fi principal. En modo casa, `systemd-networkd` entrega la configuración IP. En modo universidad, NetworkManager usa iwd como backend. Para alternar de forma persistente, usar `bootstrap/net-mode.sh`; no levantar los dos servicios a mano.
+> `iwd` is the main Wi-Fi backend. In home mode, `systemd-networkd` provides IP configuration. In university mode, NetworkManager uses iwd as the backend. To switch persistently, use `bootstrap/net-mode.sh`; do not run both services by hand.
 >
-> Las configuraciones `20-ethernet/wlan/wwan.network` están versionadas en `etc/systemd/network/` y las gestiona system-manager.
+> The `20-ethernet/wlan/wwan.network` configs are versioned in `etc/systemd/network/` and managed by system-manager.
 >
-> Se retira `tailscale` (estaba enabled pero stopped).
+> `tailscale` is removed (it was enabled but stopped).
 
 ### Audio
 
-| Paquete | ¿Obligatorio? | Notas |
+| Package | Required? | Notes |
 |---|---|---|
-| `pipewire` | **Sí** | núcleo; lo requieren portales, Qt6, WirePlumber, etc. |
-| `wireplumber` | **Sí** | session manager; configs versionadas en `.config/wireplumber/` |
-| `pipewire-pulse` | **Sí** | compatibilidad PulseAudio; lo usan Firefox, mpv, OBS, Zoom, etc. |
-| `libpulse` | **Sí** | librería cliente; la requieren muchísimas apps |
-| `pipewire-jack` | **Sí, por dependencias** | lo requieren `mpv`, `obs-studio`, `waybar`, `ffmpeg`, `portaudio` |
-| `pipewire-alsa` | Recomendado | compatibilidad con apps ALSA; barato |
-| `pavucontrol` | Recomendado | en `daily`; tenés configuración propia |
+| `pipewire` | **Yes** | core; required by portals, Qt6, WirePlumber, etc. |
+| `wireplumber` | **Yes** | session manager; configs versioned in `.config/wireplumber/` |
+| `pipewire-pulse` | **Yes** | PulseAudio compatibility; used by Firefox, mpv, OBS, Zoom, etc. |
+| `libpulse` | **Yes** | client library; required by a large number of apps |
+| `pipewire-jack` | **Yes, for dependencies** | required by `mpv`, `obs-studio`, `waybar`, `ffmpeg`, `portaudio` |
+| `pipewire-alsa` | Recommended | ALSA app compatibility; cheap |
+| `pavucontrol` | Recommended | in `daily`; you have a custom config |
 
 
-> Las configs de WirePlumber (`50-alsa-acp.conf`, `51-disable-acp-hda.lua`) están versionadas en `.config/wireplumber/` y se instalan con Home Manager.
+> The WirePlumber configs (`50-alsa-acp.conf`, `51-disable-acp-hda.lua`) are versioned in `.config/wireplumber/` and installed by Home Manager.
 
 ### Bluetooth
 
-| Paquete | ¿Necesario? | Notas |
+| Package | Needed? | Notes |
 |---|---|---|
-| `bluez` | **Sí** | daemon/stack; servicio activo |
-| `bluez-utils` | **Sí** | provee `bluetoothctl`, usado por `.local/bin/bluetooth.sh` |
+| `bluez` | **Yes** | daemon/stack; service active |
+| `bluez-utils` | **Yes** | provides `bluetoothctl`, used by `.local/bin/bluetooth.sh` |
 
 
-### Contenedores
+### Containers
 
-No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/containers`.
+They do not go in `system`: `docker`, `docker-buildx`, and `docker-compose` are in `dev/containers`.
 
-### Impresión
+### Printing
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `cups` | P/S | sistema de impresión; se queda. El servicio debe estar habilitado: `sudo systemctl enable --now cups` |
-| `hplip` | P/S | drivers HP; se queda |
+| `cups` | P/S | printing system; stays. The service must be enabled: `sudo systemctl enable --now cups` |
+| `hplip` | P/S | HP drivers; stays |
 
-### Energía / filesystem
+### Power / filesystem
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `zram-generator` | P/S | **se queda**: crea swap comprimida en RAM; hoy `zram0` de 3.7 GB activo |
-| `reflector` | P/S | **se queda**: actualiza la lista de servidores de pacman |
+| `zram-generator` | P/S | **stays**: creates compressed swap in RAM; currently `zram0` is 3.7 GB and active |
+| `reflector` | P/S | **stays**: updates pacman's server list |
 
-> `reflector` actualiza la lista de servidores desde donde `pacman` descarga paquetes. El `.timer` es la tarea programada que lo ejecuta.
+> `reflector` updates the list of servers pacman downloads packages from. The `.timer` is the scheduled task that runs it.
 
-### Dependencias que no conviene declarar
+### Dependencies that should not be declared
 
-| Paquete | Origen | Notas |
+| Package | Origin | Notes |
 |---|---|---|
-| `webkit2gtk-4.1` | P | dependencia de apps |
-| `yay` | A/S | helper de AUR; solo se usa para Zotero/Zoom, no lo declara Nix |
+| `webkit2gtk-4.1` | P | app dependency |
+| `yay` | A/S | AUR helper; only used for Zotero/Zoom, not declared by Nix |
 
 ---
 
-## Paquetes retirados / no declarar
+## Removed / do-not-declare packages
 
-| Paquete | Motivo |
+| Package | Reason |
 |---|---|
-| `yt-dlp` | pedido; mpv pierde reproducción de URLs, se reinstala si hace falta |
-| `ani-cli` | pedido |
-| `rustdesk` | pedido |
-| `shotcut` | pedido |
-| `translate-shell` | pedido |
-| `python-termcolor` | pedido; dependencia innecesaria |
-| `eclipse-clp` | pedido |
-| `coin-or-mp` | pedido |
-| `postgresql` | pedido; se maneja por proyecto, sin Nix |
-| `rustup` | reemplazado por `rustc` + `cargo` |
-| `ttf-ms-fonts` | pedido; se elimina |
-| `tailscale` | pedido; estaba enabled pero stopped |
-| `sddm` + tema | reemplazado por `greetd` |
-| `grub` + tema | no se usa: el bootloader actual es systemd-boot |
-| `plasma-desktop` | sin fallback de escritorio |
-| `blueman` | GUI no usada |
-| `bluez-obex` | OBEX no usado |
-| `appmenu-gtk-module` | menú global GTK no usado |
-| `alsa-utils` | opcional; no hay configs |
-| `gst-plugin-pipewire` | dependencia de rustdesk |
-| `sof-firmware` | retirado; micrófono probado; falta probar salida de audio |
-| `lutris`, `heroic`, `prismlauncher`, `mangohud`, `gamemode`, `retroarch`, `dolphin-emu`, `rpcs3`, `cemu`, `bottles` | candidatos de games descartados |
-| `daggerfall-unity-bin` | juego individual; fuera del pack |
-| `minecraft-launcher` | fuera del pack; GOG/Steam son los elegidos |
-| `qt6-base`, `qt6-svg`, `qt6-multimedia-ffmpeg` | no se declaran; vienen como dependencias de apps/tema retirado |
+| `yt-dlp` | requested; mpv loses URL playback, reinstall if needed |
+| `ani-cli` | requested |
+| `rustdesk` | requested |
+| `shotcut` | requested |
+| `translate-shell` | requested |
+| `python-termcolor` | requested; unnecessary dependency |
+| `eclipse-clp` | requested |
+| `coin-or-mp` | requested |
+| `postgresql` | requested; handled per project, without Nix |
+| `rustup` | replaced by `rustc` + `cargo` |
+| `ttf-ms-fonts` | requested; removed |
+| `tailscale` | requested; was enabled but stopped |
+| `sddm` + theme | replaced by `greetd` |
+| `grub` + theme | unused: the current bootloader is systemd-boot |
+| `plasma-desktop` | no desktop fallback |
+| `blueman` | GUI not used |
+| `bluez-obex` | OBEX not used |
+| `appmenu-gtk-module` | GTK global menu not used |
+| `alsa-utils` | optional; no configs |
+| `gst-plugin-pipewire` | rustdesk dependency |
+| `sof-firmware` | removed; microphone tested; audio output still to test |
+| `lutris`, `heroic`, `prismlauncher`, `mangohud`, `gamemode`, `retroarch`, `dolphin-emu`, `rpcs3`, `cemu`, `bottles` | discarded game candidates |
+| `daggerfall-unity-bin` | individual game; outside the pack |
+| `minecraft-launcher` | outside the pack; GOG/Steam are the chosen ones |
+| `qt6-base`, `qt6-svg`, `qt6-multimedia-ffmpeg` | not declared; they come as dependencies of apps/the removed theme |
 
 ---
 
-## Inventario de revisión
+## Review inventory
 
-### Importantes que faltaban en los dotfiles originales
+### Important items missing from the original dotfiles
 
 - [x] `python`, `uv`
 - [x] `gcc`, `clang-tools`, `llvm`, `cmake`
@@ -487,108 +487,108 @@ No van en `system`: `docker`, `docker-buildx` y `docker-compose` están en `dev/
 - [x] `imagemagick`
 - [x] `openssh`
 - [x] `git`, `git-filter-repo`
-- [x] `biber` y TeX Live
+- [x] `biber` and TeX Live
 - [x] `mingw-w64-gcc`, `rlwrap`
-- [x] `dbeaver-bin`, `vscode` (comando `code`), `opencode`
+- [x] `dbeaver-bin`, `vscode` (`code` command), `opencode`
 
-### Herramientas de hacking ya instaladas (referencia, no declaración)
+### Hacking tools already installed (reference, not declared)
 
-Lista de referencia; puede haber cambiado. Verificar con `pacman -Q <paquete>` antes de asumir que sigue instalado.
+Reference list; it may have changed. Check with `pacman -Q <package>` before assuming it is still installed.
 
-`nmap`, `masscan`, `sqlmap`, `whatweb`, `wpscan`, `hydra`, `tcpdump`, `wireshark-qt`, `exploitdb`, `netexec`, `smbmap`, `joomscan`, `caido-desktop`, `arp-scan`, `sshpass`, `sslscan`, `openbsd-netcat`, `inetutils`, `iptables`, y `ffuf` instalado con `go install` en `~/.local/share/go/bin`.
+`nmap`, `masscan`, `sqlmap`, `whatweb`, `wpscan`, `hydra`, `tcpdump`, `wireshark-qt`, `exploitdb`, `netexec`, `smbmap`, `joomscan`, `caido-desktop`, `arp-scan`, `sshpass`, `sslscan`, `openbsd-netcat`, `inetutils`, `iptables`, and `ffuf` installed with `go install` in `~/.local/share/go/bin`.
 
-### Huérfanos / debug
+### Orphans / debug
 
-Hay 62 paquetes huérfanos y varios `-debug` (`gcc15`, `electron39`, `qt5-*`, etc.).
+There are 62 orphaned packages and several `-debug` packages (`gcc15`, `electron39`, `qt5-*`, etc.).
 
-**Decisión:** no se limpian. Hay un formateo previsto y el riesgo de romper dependencias de AUR no compensa el espacio recuperado.
+**Decision:** they are not cleaned up. A format is planned and the risk of breaking AUR dependencies is not worth the recovered space.
 
-Si en el futuro se quiere limpiar, revisar primero:
+If you want to clean them up in the future, check first:
 
 ```bash
 pacman -Qtdq
 pacman -Qtdq | grep -- '-debug$'
 ```
 
-No limpiar a ciegas: algunos pueden ser dependencias no declaradas de paquetes AUR.
+Do not clean blindly: some may be undeclared dependencies of AUR packages.
 
 ---
 
-## Glosario / dudas resueltas
+## Glossary / resolved questions
 
-- **`appmenu-gtk-module`**: módulo GTK para menús globales (DBusMenu). No se usa en Hyprland/Waybar. Retirado.
-- **`translate-shell`**: CLI de Google Translate (`trans`). Retirado.
-- **`git-filter-repo`**: reescribe historia de Git (reemplazo de `filter-branch`); útil para borrar secretos/archivos grandes. Se queda en `dev.tools`.
-- **`base-devel`**: herramientas de compilación de Arch (`gcc`, `make`, `pkgconf`, etc.) necesarias para `makepkg`/AUR. **No viene por defecto**. En Nix no existe como paquete; cada derivación trae sus herramientas. Queda en `system`.
-- **`gcc` vs `clang`**: ambos compilan C/C++. En este setup se instala `gcc` de Nix y `clang-tools` (clangd, clang-format, clang-tidy); el compilador `clang` queda en `/usr/bin/clang` para evitar el choque de `bin/c++`.
-- **`llvm`**: infraestructura de compiladores y librerías; `clang` depende de ella. Normalmente no hace falta declararla aparte.
-- **`python-pip` vs `python-pipx`**: `pip` instala en el entorno actual; `pipx` instala apps CLI en entornos aislados. `uv` puede reemplazar a ambos (`uv pip`, `uv tool`).
-- **`biber`**: procesador de bibliografía para `biblatex`; necesario solo si usás `biblatex`.
-- **LaTeX**: Arch lo divide en colecciones. No hace falta tener todo; ver la sección `dev/language-tools/latex`.
-- **Docker (3 paquetes)**: `docker` = motor + CLI; `docker-buildx` = builds multi-arquitectura; `docker-compose` = Compose v2. Solo `docker` es imprescindible; los otros son extras.
-- **`sof-firmware`**: firmware para el DSP de audio de Intel (Sound Open Firmware). Algunos portátiles lo necesitan; en este equipo el audio usa el driver clásico. Se retiró y el micrófono funciona; falta probar la salida de audio.
-- **`reflector`**: actualiza la lista de servidores (mirrors) de pacman. Se queda.
-- **`zram-generator`**: crea swap comprimida en RAM. En 8 GB es útil; se queda.
-- **`hplip`**: drivers/herramientas de impresoras HP. Se queda.
-- **Capabilities**: permisos especiales a nivel de kernel que permiten a un binario hacer cosas privilegiadas sin ser root (por ejemplo, capturar tráfico de red). Las necesitan herramientas como `nmap`, `tcpdump`, `wireshark` o `arp-scan`. En Nix no se configuran solas: si se usan, se dejan en pacman o se crean wrappers con system-manager.
-- **Java**: la config de Neovim (`JAVA_HOME` y `jdtls`) apunta a `java-24`/`java-11`, pero el sistema tiene `jdk25-openjdk`. Hay que corregir la config de Neovim; no es un tema de Nix.
+- **`appmenu-gtk-module`**: GTK module for global menus (DBusMenu). Not used in Hyprland/Waybar. Removed.
+- **`translate-shell`**: Google Translate CLI (`trans`). Removed.
+- **`git-filter-repo`**: rewrites Git history (replacement for `filter-branch`); useful for removing secrets/large files. Stays in `dev.tools`.
+- **`base-devel`**: Arch build tools (`gcc`, `make`, `pkgconf`, etc.) needed for `makepkg`/AUR. **Not installed by default**. It does not exist as a Nix package; each derivation brings its own tools. Stays in `system`.
+- **`gcc` vs `clang`**: both compile C/C++. This setup installs Nix `gcc` and `clang-tools` (clangd, clang-format, clang-tidy); the `clang` compiler stays at `/usr/bin/clang` to avoid the `bin/c++` conflict.
+- **`llvm`**: compiler and library infrastructure; `clang` depends on it. Usually it does not need to be declared separately.
+- **`python-pip` vs `python-pipx`**: `pip` installs into the current environment; `pipx` installs CLI apps in isolated environments. `uv` can replace both (`uv pip`, `uv tool`).
+- **`biber`**: bibliography processor for `biblatex`; only needed if you use `biblatex`.
+- **LaTeX**: Arch splits it into collections. You do not need everything; see the `dev/language-tools/latex` section.
+- **Docker (3 packages)**: `docker` = engine + CLI; `docker-buildx` = multi-architecture builds; `docker-compose` = Compose v2. Only `docker` is essential; the others are extras.
+- **`sof-firmware`**: firmware for the Intel audio DSP (Sound Open Firmware). Some laptops need it; on this machine audio uses the classic driver. It was removed and the microphone works; audio output still needs testing.
+- **`reflector`**: updates pacman's server (mirror) list. Stays.
+- **`zram-generator`**: creates compressed swap in RAM. Useful on 8 GB; stays.
+- **`hplip`**: HP printer drivers/tools. Stays.
+- **Capabilities**: special kernel-level permissions that let a binary do privileged things without being root (for example, capturing network traffic). Tools such as `nmap`, `tcpdump`, `wireshark`, or `arp-scan` need them. Nix does not configure them automatically: if used, keep them in pacman or create wrappers with system-manager.
+- **Java**: the Neovim config (`JAVA_HOME` and `jdtls`) points to `java-24`/`java-11`, but the system has `jdk25-openjdk`. Fix the Neovim config; this is not a Nix issue.
 
 ---
 
-## Notas de mapeo a Nix
+## Nix mapping notes
 
-| Actual | Nix / Home Manager |
+| Current | Nix / Home Manager |
 |---|---|
 | `brave-bin` | `brave` |
 | `spotify-launcher` | `spotify` (unfree) |
 | `fzf-tab-source` | `zsh-fzf-tab` |
 | `ttf-arimo-nerd` | `nerd-fonts.arimo` |
-| `npm` | `nodejs` (incluye npm) |
+| `npm` | `nodejs` (includes npm) |
 | `oh-my-zsh` (curl) | `programs.zsh.oh-my-zsh` |
 | `zsh-autosuggestions` / `zsh-syntax-highlighting` | `programs.zsh.plugins` |
 | `fontconfig` | `fonts.fontconfig` |
 | `capitaine-cursors` | `home.pointerCursor` |
-| `hyprland` (config) | `xdg.configFile` (el binario sigue en pacman) |
-| `systemd-boot` | manual; `/boot` no se gestiona desde Nix |
+| `hyprland` (config) | `xdg.configFile` (the binary stays in pacman) |
+| `systemd-boot` | manual; `/boot` is not managed by Nix |
 | `greetd` | system-manager |
-| `yay` | no va en packs; se usa solo para AUR (Zotero, Zoom) |
+| `yay` | does not go in packs; only used for AUR (Zotero, Zoom) |
 | `hydra` (cracker) | `thc-hydra` |
 
 ---
 
-## Decisiones y pendientes
+## Decisions and pending items
 
-### Aplicadas
+### Applied
 
-- [x] Rust: `rustc` + `cargo`; `rustup` retirado.
-- [x] PostgreSQL: no se instala; se maneja por proyecto, sin Nix.
-- [x] `ttf-ms-fonts`: eliminado.
-- [x] `sof-firmware`: retirado; micrófono probado (media -40.8 dB, pico -29 dB). Falta probar la salida de audio.
-- [x] `daily`: activo por diseño.
-- [x] `hplip`: se queda.
-- [x] Huérfanos de pacman: no se limpian; hay formateo previsto.
-- [x] Capabilities de `hacking`: explicadas en el glosario; por ahora no se declaran y, si se usan, se resuelven fuera del pack (pacman o wrappers de system-manager).
+- [x] Rust: `rustc` + `cargo`; `rustup` removed.
+- [x] PostgreSQL: not installed; handled per project, without Nix.
+- [x] `ttf-ms-fonts`: removed.
+- [x] `sof-firmware`: removed; microphone tested (mean -40.8 dB, peak -29 dB). Audio output still to test.
+- [x] `daily`: active by design.
+- [x] `hplip`: stays.
+- [x] Pacman orphans: not cleaned up; a format is planned.
+- [x] `hacking` capabilities: explained in the glossary; not declared for now, and if used they are handled outside the pack (pacman or system-manager wrappers).
 
-### Pendientes
+### Pending
 
-- [ ] Probar salida de audio (parlantes/auriculares).
-- [ ] Configurar impresora y probar impresión (CUPS está instalado pero el servicio está apagado).
-- [ ] Probar el cambio `net-mode.sh university` en vivo.
-- [ ] Reiniciar y confirmar que greetd abre Hyprland.
-- [ ] Definir herramientas de `hacking` (solo cuando se usen).
-
----
-
-## Cómo registrar un cambio
-
-1. Editar `packs.nix` o el módulo del pack correspondiente.
-2. Actualizar la tabla de este documento si cambia la taxonomía.
-3. Registrar el cambio en [`CHANGELOG.md`](CHANGELOG.md).
-
-Para altas, bajas o dudas grandes, conviene anotarlas primero en una rama y no dejar secciones de borrador acá.
+- [ ] Test audio output (speakers/headphones).
+- [ ] Configure the printer and test printing (CUPS is installed but the service is off).
+- [ ] Test `net-mode.sh university` live.
+- [ ] Reboot and confirm greetd opens Hyprland.
+- [ ] Define `hacking` tools (only when they are used).
 
 ---
 
-## Historial
+## How to record a change
 
-El historial de cambios aplicados está en [`CHANGELOG.md`](CHANGELOG.md).
+1. Edit `packs.nix` or the matching pack module.
+2. Update the table in this document if the taxonomy changes.
+3. Record the change in [`CHANGELOG.md`](CHANGELOG.md).
+
+For large additions, removals, or questions, note them in a branch first instead of leaving draft sections here.
+
+---
+
+## History
+
+The applied-change history is in [`CHANGELOG.md`](CHANGELOG.md).

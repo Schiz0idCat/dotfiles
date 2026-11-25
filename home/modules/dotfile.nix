@@ -7,7 +7,7 @@
   options.my.dotfilesDir = lib.mkOption {
     type = lib.types.str;
     default = "${config.home.homeDirectory}/dotfiles";
-    description = "Ruta absoluta del repo de dotfiles";
+    description = "Absolute path to the dotfiles repo";
   };
 
   options.my.dotfile = lib.mkOption {
@@ -15,6 +15,6 @@
     default =
       path:
       config.lib.file.mkOutOfStoreSymlink "${config.my.dotfilesDir}/${path}";
-    description = "Crea un symlink directo a un archivo o directorio del repo";
+    description = "Creates a direct symlink to a file or directory in the repo";
   };
 }

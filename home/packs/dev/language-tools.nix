@@ -8,8 +8,8 @@
   config = lib.mkIf (builtins.elem "dev" config.my.enabledPacks) {
     home.packages = with pkgs; [
       # C / C++
-      # gcc y clang de Nix chocan en bin/c++. Usamos gcc + clang-tools;
-      # el compilador clang del sistema queda disponible en /usr/bin.
+      # Nix gcc and clang conflict on bin/c++. We use gcc + clang-tools;
+      # the system clang compiler remains available at /usr/bin.
       gcc
       clang-tools
       llvm
@@ -31,11 +31,11 @@
       nodejs
       jdk
 
-      # LaTeX mínimo con soporte de español.
+      # Minimal LaTeX with Spanish support.
       (texliveSmall.withPackages (ps: with ps; [ collection-langspanish ]))
       biber
 
-      # Cross-compile: descomentar cuando se use.
+      # Cross-compile: uncomment when needed.
       # mingw-w64-gcc
     ];
 

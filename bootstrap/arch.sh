@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# Bootstrap de Arch para el setup Nix.
-# Pensado para una instalación nueva de Arch con systemd-boot.
-# NO ejecutar a ciegas en un sistema ya configurado.
+# Arch bootstrap for the Nix setup.
+# Intended for a fresh Arch installation with systemd-boot.
+# DO NOT run blindly on an already configured system.
 #
 set -euo pipefail
 
@@ -21,18 +21,18 @@ echo "==> Backup: ${BACKUP_DIR}"
 
 mkdir -p "${BACKUP_DIR}"
 
-echo "==> Instalando paquetes base de pacman"
+echo "==> Installing pacman base packages"
 mapfile -t packages < <(grep -Ev '^[[:space:]]*(#|$)' "${REPO_DIR}/bootstrap/pacman-base.txt")
 if (( ${#packages[@]} == 0 )); then
-  echo "ERROR: bootstrap/pacman-base.txt no tiene paquetes válidos." >&2
+  echo "ERROR: bootstrap/pacman-base.txt has no valid packages." >&2
   exit 1
 fi
 pacman -S --needed --noconfirm "${packages[@]}"
 
-echo "==> Shell por defecto"
+echo "==> Default shell"
 chsh -s /usr/bin/zsh "${USER_NAME}"
 
-echo "==> Habilitando servicios base"
+echo "==> Enabling base services"
 systemctl enable --now iwd.service
 systemctl enable --now bluetooth.service
 systemctl enable --now nix-daemon.service
@@ -45,36 +45,36 @@ systemctl disable tailscaled.service 2>/dev/null || true
 
 enable_flakes "${BACKUP_DIR}"
 
-echo "==> Validando system-manager"
+echo "==> Validating system-manager"
 build_system "${REPO_DIR}"
 
-echo "==> Respaldando archivos de /etc"
+echo "==> Backing up /etc files"
 backup_managed_etc "${BACKUP_DIR}"
 
-echo "==> Aplicando Home Manager"
+echo "==> Applying Home Manager"
 sudo -u "${USER_NAME}" \
   env HOME="/home/${USER_NAME}" NIX_CONFIG="${NIX_CONFIG}" \
   nix --extra-experimental-features 'nix-command flakes' \
   run "${REPO_DIR}#home-manager" -- \
   switch --flake "${REPO_DIR}#demian@arch" -b backup
 
-echo "==> Aplicando system-manager"
+echo "==> Applying system-manager"
 switch_system "${REPO_DIR}"
 
-echo "==> Configurando login"
+echo "==> Configuring login"
 switch_login
 
 setup_gpu
 verify_system
 
 echo
-echo "Listo. No se reinició nada."
-echo "Probá greetd reiniciando:"
+echo "Done. Nothing was rebooted."
+echo "Test greetd by rebooting:"
 echo "  sudo reboot"
 echo
-echo "Si greetd falla, desde una TTY (Ctrl+Alt+F2):"
+echo "If greetd fails, from a TTY (Ctrl+Alt+F2):"
 echo "  sudo systemctl status greetd"
 echo "  journalctl -u greetd -n 50"
-echo "  Hyprland   # arranca la sesión a mano"
+echo "  Hyprland   # starts the session manually"
 echo
-echo "Backup en: ${BACKUP_DIR}"
+echo "Backup at: ${BACKUP_DIR}"

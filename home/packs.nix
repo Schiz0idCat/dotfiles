@@ -9,6 +9,6 @@ in
   options.my.enabledPacks = lib.mkOption {
     type = lib.types.listOf (lib.types.enum packs.known);
     default = [ ];
-    description = "Packs de usuario activos además de core";
+    description = "Active user packs in addition to core";
   };
 }

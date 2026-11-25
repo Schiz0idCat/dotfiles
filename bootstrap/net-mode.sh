@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# Alterna entre iwd + systemd-networkd y NetworkManager.
-# El cambio es persistente: ajusta qué servicios quedan habilitados.
+# Switch between iwd + systemd-networkd and NetworkManager.
+# The change is persistent: it adjusts which services stay enabled.
 #
-# Uso:
-#   ./bootstrap/net-mode.sh status          # no requiere root
+# Usage:
+#   ./bootstrap/net-mode.sh status          # no root required
 #   sudo ./bootstrap/net-mode.sh home
 #   sudo ./bootstrap/net-mode.sh university
 #
@@ -12,7 +12,7 @@ set -euo pipefail
 
 require_root() {
   if [[ ${EUID} -ne 0 ]]; then
-    echo "Para cambiar de modo necesitás sudo/root." >&2
+    echo "Changing modes requires sudo/root." >&2
     exit 1
   fi
 }
@@ -34,7 +34,7 @@ case "${1:-}" in
 
   home)
     require_root
-    echo "==> Modo casa: iwd + systemd-networkd"
+    echo "==> Home mode: iwd + systemd-networkd"
     systemctl disable --now NetworkManager.service 2>/dev/null || true
     systemctl enable --now systemd-networkd.service
     systemctl enable --now iwd.service
@@ -43,7 +43,7 @@ case "${1:-}" in
 
   university)
     require_root
-    echo "==> Modo universidad: NetworkManager con backend iwd"
+    echo "==> University mode: NetworkManager with iwd backend"
     systemctl disable --now systemd-networkd.service
     systemctl enable --now iwd.service
     systemctl enable --now NetworkManager.service
@@ -51,7 +51,7 @@ case "${1:-}" in
     ;;
 
   *)
-    echo "Uso: $0 {status|home|university}" >&2
+    echo "Usage: $0 {status|home|university}" >&2
     exit 1
     ;;
 esac

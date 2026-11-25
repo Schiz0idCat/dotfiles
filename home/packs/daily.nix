@@ -21,7 +21,7 @@
     ];
 
     # Dolphin, Zotero y Zoom quedan en pacman/AUR:
-    # Dolphin por integración KDE/KIO, Zotero porque nixpkgs arrastra un
-    # Firefox ESR inseguro, y Zoom porque el paquete de nixpkgs está roto.
+    # Dolphin for KDE/KIO integration, Zotero because nixpkgs pulls in an
+    # insecure Firefox ESR, and Zoom because the nixpkgs package is broken.
   };
 }

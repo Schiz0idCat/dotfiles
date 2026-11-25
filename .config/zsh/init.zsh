@@ -1,11 +1,11 @@
-# Fallbacks para shells de login, donde Home Manager no carga hm-session-vars.
+# Fallbacks for login shells, where Home Manager does not load hm-session-vars.
 : "${XDG_CONFIG_HOME:=$HOME/.config}"
 : "${XDG_CACHE_HOME:=$HOME/.cache}"
 : "${XDG_DATA_HOME:=$HOME/.local/share}"
 : "${XDG_STATE_HOME:=$HOME/.local/state}"
 export XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME
 
-# Línea en blanco entre el último comando y el prompt
+# Blank line between the last command and the prompt
 function preexec() {
   __last_command="$1"
   __command_ran=1

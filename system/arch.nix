@@ -10,6 +10,6 @@
   system-manager.allowAnyDistro = true;
   nixpkgs.hostPlatform = "x86_64-linux";
 
-  # El bootloader actual es systemd-boot. No se gestiona /boot desde
-  # system-manager; el tema GRUB del repo no se usa.
+  # The current bootloader is systemd-boot. /boot is not managed by
+  # system-manager; the repo GRUB theme is not used.
 }

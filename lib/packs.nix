@@ -1,5 +1,5 @@
 {
-  # Packs de usuario válidos. `core` no se lista porque siempre se importa.
+  # Valid user packs. `core` is not listed because it is always imported.
   known = [
     "daily"
     "dev"

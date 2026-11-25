@@ -1,5 +1,5 @@
 {
-  description = "Dotfiles de demian para Arch Linux con Home Manager y system-manager";
+  description = "demian's dotfiles for Arch Linux with Home Manager and system-manager";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

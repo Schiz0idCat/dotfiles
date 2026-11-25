@@ -1,7 +1,7 @@
 {
-  # Pack `hacking`: sin paquetes declarados por ahora.
-  # Las categorías están documentadas en PACKS.md.
+  # `hacking` pack: no packages declared yet.
+  # Categories are documented in PACKS.md.
   #
-  # Cuando se definan herramientas, agregarlas acá condicionadas a:
+  # When tools are defined, add them here gated on:
   #   builtins.elem "hacking" config.my.enabledPacks
 }

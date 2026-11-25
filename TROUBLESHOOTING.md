@@ -1,8 +1,8 @@
 # Troubleshooting
 
-Guía de diagnóstico para los problemas más probables. Ejecutar los comandos desde el repo (`/home/demian/dotfiles`) salvo que se indique otra cosa.
+Diagnostics guide for the most likely problems. Run commands from the repo (`/home/demian/dotfiles`) unless stated otherwise.
 
-## Diagnóstico general
+## General diagnostics
 
 ```bash
 ./bootstrap/check.sh
@@ -10,9 +10,9 @@ git status --short
 nix flake check --no-build
 ```
 
-Si el problema es de arranque, entrar por TTY con `Ctrl+Alt+F2`.
+If the problem is at boot, log in through a TTY with `Ctrl+Alt+F2`.
 
-## greetd no arranca o no abre Hyprland
+## greetd does not start or does not open Hyprland
 
 ```bash
 systemctl status greetd
@@ -21,45 +21,45 @@ cat /etc/greetd/config.toml
 ls -l /etc/greetd/start-hyprland
 ```
 
-El `config.toml` tiene que apuntar a:
+`config.toml` must point to:
 
 ```text
 --cmd /etc/greetd/start-hyprland
 ```
 
-Si el archivo no existe o no es ejecutable:
+If the file does not exist or is not executable:
 
 ```bash
 sudo nix run .#system-manager -- switch --flake .#arch --sudo
 ```
 
-Para entrar sin greetd, desde una TTY:
+To log in without greetd, from a TTY:
 
 ```bash
 Hyprland
 ```
 
-Si Hyprland tampoco arranca, revisar:
+If Hyprland also fails, check:
 
 ```bash
 journalctl --user -n 100
 ```
 
-## Sin red
+## No network
 
 ```bash
 ./bootstrap/net-mode.sh status
 ip -brief addr
 ```
 
-Modo casa:
+Home mode:
 
 ```bash
 sudo ./bootstrap/net-mode.sh home
 iwctl
 ```
 
-Dentro de `iwctl`:
+Inside `iwctl`:
 
 ```text
 station list
@@ -68,17 +68,17 @@ station wlan0 get-networks
 station wlan0 connect <SSID>
 ```
 
-Modo universidad:
+University mode:
 
 ```bash
 sudo ./bootstrap/net-mode.sh university
 nmcli device wifi list
-nmcli device wifi connect <SSID> password <clave>
+nmcli device wifi connect <SSID> password <password>
 ```
 
-No levantar `systemd-networkd` y `NetworkManager` al mismo tiempo sobre la misma interfaz.
+Do not run `systemd-networkd` and `NetworkManager` at the same time on the same interface.
 
-Si el problema empezó después de un switch de system-manager:
+If the problem started after a system-manager switch:
 
 ```bash
 sudo ./bootstrap/restore-etc.sh --list
@@ -86,7 +86,7 @@ sudo ./bootstrap/restore-etc.sh /var/backups/nix-...
 sudo systemctl restart systemd-networkd
 ```
 
-## Audio o micrófono
+## Audio or microphone
 
 ```bash
 systemctl --user status pipewire pipewire-pulse wireplumber
@@ -95,13 +95,13 @@ wpctl get-volume @DEFAULT_AUDIO_SINK@
 wpctl get-volume @DEFAULT_AUDIO_SOURCE@
 ```
 
-Si no hay sink o source:
+If there is no sink or source:
 
 ```bash
 systemctl --user restart wireplumber pipewire pipewire-pulse
 ```
 
-Probar el micrófono:
+Test the microphone:
 
 ```bash
 timeout 2 pw-record --rate 48000 --channels 1 /tmp/mic-test.wav
@@ -109,15 +109,15 @@ ffmpeg -hide_banner -i /tmp/mic-test.wav -af volumedetect -f null -
 rm /tmp/mic-test.wav
 ```
 
-Si `mean_volume` es `-91 dB` o el archivo está vacío, revisar mute y perfil del dispositivo en `wpctl` o `pavucontrol`.
+If `mean_volume` is `-91 dB` or the file is empty, check mute and the device profile in `wpctl` or `pavucontrol`.
 
-Si el audio falla y el equipo es Intel, evaluar reinstalar `sof-firmware`:
+If audio fails and the machine is Intel, consider reinstalling `sof-firmware`:
 
 ```bash
 sudo pacman -S sof-firmware
 ```
 
-## CUPS no imprime
+## CUPS does not print
 
 ```bash
 systemctl status cups
@@ -126,81 +126,81 @@ lpstat -p -d
 lpinfo -v
 ```
 
-Habilitar el servicio:
+Enable the service:
 
 ```bash
 sudo systemctl enable --now cups
 ```
 
-Si es HP:
+If it is an HP printer:
 
 ```bash
 sudo hp-setup -i
 ```
 
-o abrir `http://localhost:631` en el navegador.
+or open `http://localhost:631` in a browser.
 
-Revisar logs:
+Check the logs:
 
 ```bash
 journalctl -u cups -n 50
 ```
 
-## Home Manager falla
+## Home Manager fails
 
 ```bash
 nix flake check --no-build
 nix run .#home-manager -- switch --flake .#demian@arch -b backup
 ```
 
-Si el error es de evaluación, el mensaje suele indicar el archivo y la opción. Si el error es de activación, revisar `home-manager generations`.
+If the error is an evaluation error, the message usually points to the file and option. If it is an activation error, check `home-manager generations`.
 
-Volver a una generación anterior:
+Roll back to a previous generation:
 
 ```bash
 home-manager generations
 home-manager switch --rollback
 ```
 
-Si `home-manager` no está en el `PATH`, usar el paquete fijado:
+If `home-manager` is not in `PATH`, use the pinned package:
 
 ```bash
 nix run .#home-manager -- generations
 nix run .#home-manager -- switch --rollback
 ```
 
-## system-manager falla o `/etc` quedó raro
+## system-manager fails or `/etc` looks wrong
 
-Validar sin tocar `/etc`:
+Validate without touching `/etc`:
 
 ```bash
 nix run .#system-manager -- build --flake .#arch
 ```
 
-Aplicar:
+Apply:
 
 ```bash
 sudo nix run .#system-manager -- switch --flake .#arch --sudo
 ```
 
-system-manager no tiene rollback. Restaurar desde backup:
+system-manager has no rollback. Restore from backup:
 
 ```bash
 sudo ./bootstrap/restore-etc.sh --list
 sudo ./bootstrap/restore-etc.sh /var/backups/nix-arch-...
 ```
 
-Desactivar lo aplicado:
+Deactivate what was applied:
 
 ```bash
 sudo nix run .#system-manager -- deactivate
 ```
 
-**Cuidado:** `deactivate` remueve toda la configuración gestionada, incluido greetd. Usarlo desde una TTY o en una VM, no desde una sesión gráfica que dependa de esos archivos.
+**Careful:** `deactivate` removes all managed configuration, including greetd. Use it from a TTY or in a VM, not from a graphical session that depends on those files.
 
-Después de restaurar, revisar greetd y la red antes de reiniciar.
+After restoring, check greetd and the network before rebooting.
 
-## El store de Nix creció demasiado
+## The Nix store grew too much
 
 ```bash
 du -sh /nix/store
@@ -209,31 +209,31 @@ home-manager expire-generations '-14 days'
 nix-collect-garbage -d
 ```
 
-No borrar `/nix/store` a mano. El recolector respeta las generaciones y los symlinks activos.
+Do not delete `/nix/store` by hand. The collector respects generations and active symlinks.
 
-## VS Code no es el correcto
+## VS Code is not the right one
 
 ```bash
 command -v code
 code --version
-pacman -Q code 2>/dev/null || echo "code de pacman no instalado"
+pacman -Q code 2>/dev/null || echo "pacman code not installed"
 ```
 
-Tiene que apuntar a:
+It must point to:
 
 ```text
 /home/demian/.local/state/nix/profile/bin/code
 ```
 
-Si apunta a `/usr/bin/code`, queda el paquete viejo de pacman:
+If it points to `/usr/bin/code`, the old pacman package is still there:
 
 ```bash
 sudo pacman -Rns code
 ```
 
-## `work_flow` no existe
+## `work_flow` does not exist
 
-`work_flow` solo se enlaza si el pack `dev` está activo.
+`work_flow` is only linked when the `dev` pack is active.
 
 ```bash
 grep -A5 enabledPacks packs.nix
@@ -241,18 +241,18 @@ nix run .#home-manager -- switch --flake .#demian@arch -b backup
 ls -l ~/.local/bin/work_flow
 ```
 
-Si `dev` está activo y el switch terminó bien, el symlink tiene que apuntar al repo.
+If `dev` is active and the switch finished successfully, the symlink must point to the repo.
 
-## GPU o apps GUI de Nix sin aceleración
+## GPU or Nix GUI apps without acceleration
 
 ```bash
 ls -l /run/opengl-driver
 nix shell nixpkgs#mesa-demos -c glxinfo -B
 ```
 
-El renderer tiene que mostrar la GPU real (por ejemplo, `Mesa Intel(R) Graphics`).
+The renderer must show the real GPU (for example, `Mesa Intel(R) Graphics`).
 
-Si no existe `/run/opengl-driver`, ejecutar el setup de GPU:
+If `/run/opengl-driver` does not exist, run the GPU setup:
 
 ```bash
 gpu_setup="$(for d in /nix/store/*-non-nixos-gpu; do
@@ -264,25 +264,25 @@ done)"
 if [ -n "$gpu_setup" ]; then
   sudo "$gpu_setup"
 else
-  echo "No encontré non-nixos-gpu-setup; ejecutar bootstrap/lib.sh setup_gpu"
+  echo "non-nixos-gpu-setup not found; run bootstrap/lib.sh setup_gpu"
 fi
 ```
 
-## La instalación en VM falla
+## The VM installation fails
 
-- Usar un snapshot antes de `bootstrap/arch.sh`.
-- Revisar el mensaje exacto: el script corta en el primer error.
-- Si falla `pacman`, revisar `bootstrap/pacman-base.txt`.
-- Si falla `system-manager build`, revisar `system/*.nix`.
-- Si falla la activación, entrar por TTY y restaurar el snapshot.
-- No probar `restore-etc.sh` en la máquina real sin backup.
+- Use a snapshot before `bootstrap/arch.sh`.
+- Read the exact message: the script stops at the first error.
+- If `pacman` fails, check `bootstrap/pacman-base.txt`.
+- If `system-manager build` fails, check `system/*.nix`.
+- If activation fails, log in through a TTY and restore the snapshot.
+- Do not test `restore-etc.sh` on the real machine without a backup.
 
-## Emergencia: no hay login gráfico
+## Emergency: no graphical login
 
 1. `Ctrl+Alt+F2`.
-2. Iniciar sesión como `demian`.
-3. Revisar `systemctl status greetd`.
-4. Arrancar `Hyprland` a mano.
-5. Si hay red, aplicar el switch que falte.
+2. Log in as `demian`.
+3. Check `systemctl status greetd`.
+4. Start `Hyprland` manually.
+5. If there is network, apply the missing switch.
 
-No se sugiere volver a SDDM: ya no está instalado.
+Do not switch back to SDDM: it is no longer installed.

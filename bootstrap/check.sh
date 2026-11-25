@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Checks rápidos del repo antes de un switch.
+# Quick repo checks before a switch.
 #
 set -euo pipefail
 
@@ -9,21 +9,21 @@ NIX=(nix --extra-experimental-features 'nix-command flakes')
 
 cd "${REPO_DIR}"
 
-echo "==> Sintaxis de bootstrap"
+echo "==> Bootstrap syntax"
 for script in bootstrap/*.sh; do
   bash -n "${script}"
   echo "    OK ${script}"
 done
 
-echo "==> Whitespace de git"
+echo "==> Git whitespace"
 git diff --check
 git diff --cached --check
 echo "    OK"
 
-echo "==> Documentación"
+echo "==> Documentation"
 for doc in README.md INSTALL.md ARCHITECTURE.md PACKS.md TROUBLESHOOTING.md CHANGELOG.md; do
   if [[ ! -f "${doc}" ]]; then
-    echo "    FALTA ${doc}" >&2
+    echo "    MISSING ${doc}" >&2
     exit 1
   fi
   echo "    OK ${doc}"

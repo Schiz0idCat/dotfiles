@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Funciones compartidas por bootstrap/arch.sh y bootstrap/p0-system.sh.
-# No ejecutar directo: se sourcea.
+# Functions shared by bootstrap/arch.sh and bootstrap/p0-system.sh.
+# Do not run directly: source it.
 #
 set -euo pipefail
 
@@ -11,7 +11,7 @@ export NIX_CONFIG='experimental-features = nix-command flakes'
 
 require_root() {
   if [[ ${EUID} -ne 0 ]]; then
-    echo "Ejecutá este script con sudo/root." >&2
+    echo "Run this script with sudo/root." >&2
     exit 1
   fi
 }
@@ -29,7 +29,7 @@ enable_flakes() {
 
   if ! grep -Eq '^experimental-features.*(nix-command.*flakes|flakes.*nix-command)' "${conf}" 2>/dev/null; then
     printf '\nexperimental-features = nix-command flakes\n' >> "${conf}"
-    echo "    flakes habilitados en ${conf}"
+    echo "    flakes enabled in ${conf}"
   fi
 }
 
@@ -57,7 +57,7 @@ backup_managed_etc() {
       dest="${backup_dir}/$(echo "${file}" | sed 's|/|_|g')"
       cp -a "${file}" "${dest}"
       rm -f "${file}"
-      echo "    respaldado y removido: ${file}"
+      echo "    backed up and removed: ${file}"
     fi
   done < <(managed_etc_files)
 }
@@ -93,30 +93,30 @@ setup_gpu() {
   done
 
   if [[ -n "${gpu_setup}" ]]; then
-    echo "==> Configurando GPU para paquetes Nix"
+    echo "==> Configuring GPU for Nix packages"
     if ! "${gpu_setup}"; then
-      echo "ADVERTENCIA: falló ${gpu_setup}; las apps Nix pueden no tener aceleración." >&2
+      echo "WARNING: ${gpu_setup} failed; Nix apps may not have acceleration." >&2
     fi
   else
-    echo "ADVERTENCIA: no encontré non-nixos-gpu-setup; se omite el setup de GPU." >&2
+    echo "WARNING: non-nixos-gpu-setup not found; skipping GPU setup." >&2
   fi
 }
 
 verify_system() {
   if ! grep -q -- '--cmd /etc/greetd/start-hyprland' /etc/greetd/config.toml; then
-    echo "ERROR: /etc/greetd/config.toml no tiene --cmd /etc/greetd/start-hyprland" >&2
+    echo "ERROR: /etc/greetd/config.toml is missing --cmd /etc/greetd/start-hyprland" >&2
     return 1
   fi
 
   if [[ ! -x /etc/greetd/start-hyprland ]]; then
-    echo "ERROR: /etc/greetd/start-hyprland no existe o no es ejecutable" >&2
+    echo "ERROR: /etc/greetd/start-hyprland does not exist or is not executable" >&2
     return 1
   fi
 
   if [[ ! -f /etc/NetworkManager/conf.d/10-iwd.conf ]]; then
-    echo "ERROR: falta /etc/NetworkManager/conf.d/10-iwd.conf" >&2
+    echo "ERROR: missing /etc/NetworkManager/conf.d/10-iwd.conf" >&2
     return 1
   fi
 
-  echo "    OK: greetd, start-hyprland y NetworkManager/iwd"
+  echo "    OK: greetd, start-hyprland and NetworkManager/iwd"
 }

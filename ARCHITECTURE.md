@@ -1,45 +1,45 @@
-# Arquitectura
+# Architecture
 
-Este documento explica cómo está armado el repo, por qué se tomó cada decisión y cómo extenderlo sin romper el modelo.
+This document explains how the repo is put together, why each decision was made, and how to extend it without breaking the model.
 
-## Objetivo
+## Goals
 
-- **Arch Linux** sigue siendo el sistema base: kernel, drivers, bootloader, systemd y paquetes del sistema.
-- **Home Manager standalone** gestiona el userland: paquetes de usuario, dotfiles, shell, fuentes y scripts.
-- **system-manager** gestiona una parte de `/etc` y unidades systemd.
-- **El repo es la fuente de verdad** de todo lo editable. Lo que se puede enlazar, se enlaza; lo que no, se documenta como excepción.
+- **Arch Linux** remains the base system: kernel, drivers, bootloader, systemd, and system packages.
+- **Home Manager standalone** manages the userland: user packages, dotfiles, shell, fonts, and scripts.
+- **system-manager** manages part of `/etc` and systemd units.
+- **The repo is the source of truth** for everything editable. What can be linked is linked; what cannot is documented as an exception.
 
-### No objetivos
+### Non-goals
 
-- Reemplazar Arch por NixOS.
-- Gestionar `/boot`, el kernel o los drivers desde Nix.
-- Gestionar todo `/etc`: solo los archivos declarados.
-- Gestionar Neovim, Steam o apps AUR con Nix.
-- Guardar secretos en el repo.
+- Replacing Arch with NixOS.
+- Managing `/boot`, the kernel, or drivers with Nix.
+- Managing all of `/etc`: only the declared files.
+- Managing Neovim, Steam, or AUR apps with Nix.
+- Storing secrets in the repo.
 
-## Capas
+## Layers
 
-| Capa | Herramienta | Qué maneja |
+| Layer | Tool | What it manages |
 |---|---|---|
-| Sistema base | `pacman` | kernel, firmware, bootloader, systemd, Hyprland, Kitty, zsh, Neovim, CUPS |
-| Userland | Home Manager | paquetes de usuario, dotfiles, packs, fuentes, scripts |
-| `/etc` | system-manager | greetd, teclado, red, zram, `environment` y unidades |
-| Orquestación | `flake.nix` / `flake.lock` | versiones de Home Manager, system-manager y nixpkgs |
+| Base system | `pacman` | kernel, firmware, bootloader, systemd, Hyprland, Kitty, zsh, Neovim, CUPS |
+| Userland | Home Manager | user packages, dotfiles, packs, fonts, scripts |
+| `/etc` | system-manager | greetd, keyboard, network, zram, `environment`, and units |
+| Orchestration | `flake.nix` / `flake.lock` | Home Manager, system-manager, and nixpkgs versions |
 
-## Flujo de una edición
+## Edit flow
 
-| Cambio | Qué hacer |
+| Change | What to do |
 |---|---|
-| Un dotfile en `.config/` | Editar el archivo; el symlink ya apunta al repo |
-| Un script en `.local/bin/` | Editar el archivo; el symlink ya apunta al repo |
-| Un paquete de usuario | Editar `home/packs/<pack>/` y ejecutar `home-manager switch` |
-| Un pack activo | Editar `packs.nix` y ejecutar `home-manager switch` |
-| Un archivo de `/etc` | Editar `etc/...`, declararlo en `system/*.nix` y ejecutar `system-manager switch` |
-| El bootstrap | Editar `bootstrap/` y probar en una VM |
+| A dotfile in `.config/` | Edit the file; the symlink already points to the repo |
+| A script in `.local/bin/` | Edit the file; the symlink already points to the repo |
+| A user package | Edit `home/packs/<pack>/` and run `home-manager switch` |
+| An active pack | Edit `packs.nix` and run `home-manager switch` |
+| A `/etc` file | Edit `etc/...`, declare it in `system/*.nix`, and run `system-manager switch` |
+| The bootstrap | Edit `bootstrap/` and test in a VM |
 
-## Modelo de symlinks
+## Symlink model
 
-`home/modules/dotfile.nix` define:
+`home/modules/dotfile.nix` defines:
 
 ```nix
 options.my.dotfilesDir = lib.mkOption {
@@ -54,176 +54,176 @@ options.my.dotfile = lib.mkOption {
 };
 ```
 
-`mkOutOfStoreSymlink` crea un enlace directo al repo, no una copia en el **store de Nix** (`/nix/store`, la carpeta donde Nix guarda paquetes y archivos inmutables).
+`mkOutOfStoreSymlink` creates a direct link to the repo, not a copy in the **Nix store** (`/nix/store`, the directory where Nix keeps immutable packages and files).
 
-Consecuencias:
+Consequences:
 
-- Editar un dotfile o script no requiere `home-manager switch`.
-- El repo no puede moverse sin actualizar `my.dotfilesDir`.
-- El recolector de basura de Nix no borra el repo, porque el enlace no apunta al store.
-- Solo se enlaza lo declarado en los módulos; no todo `$HOME` está gestionado.
+- Editing a dotfile or script does not require `home-manager switch`.
+- The repo cannot move without updating `my.dotfilesDir`.
+- The Nix garbage collector does not delete the repo, because the link does not point to the store.
+- Only what is declared in the modules is linked; not all of `$HOME` is managed.
 
-### Excepciones
+### Exceptions
 
-- `~/.config/zsh`: Home Manager genera `.zshrc` y `.zshenv`; se enlazan solo `init.zsh` y `aliases.zsh`.
-- `~/.config/fontconfig`: Home Manager genera `fonts.conf`; se enlaza solo `conf.d/50-user.conf`.
-- `~/.config/oh-my-posh`: se enlaza solo el tema; el binario y el resto de la configuración los maneja Home Manager.
+- `~/.config/zsh`: Home Manager generates `.zshrc` and `.zshenv`; only `init.zsh` and `aliases.zsh` are linked.
+- `~/.config/fontconfig`: Home Manager generates `fonts.conf`; only `conf.d/50-user.conf` is linked.
+- `~/.config/oh-my-posh`: only the theme is linked; the binary and the rest of the config are managed by Home Manager.
 
-## Modelo de `/etc`
+## `/etc` model
 
-system-manager toma los archivos de `etc/` y crea symlinks desde `/etc` al store de Nix:
+system-manager takes files from `etc/` and creates symlinks from `/etc` to the Nix store:
 
 ```text
 /etc/greetd/config.toml -> /nix/store/...-config.toml
 ```
 
-No hay un equivalente a `mkOutOfStoreSymlink`. Por eso editar `etc/` **sí** requiere:
+There is no equivalent to `mkOutOfStoreSymlink`. That is why editing `etc/` **does** require:
 
 ```bash
 sudo nix run .#system-manager -- switch --flake .#arch --sudo
 ```
 
-Solo se gestionan los archivos declarados en `system/*.nix`:
+Only the files declared in `system/*.nix` are managed:
 
-- `greetd/config.toml` y `greetd/start-hyprland`
-- `vconsole.conf` y `X11/xorg.conf.d/00-keyboard.conf`
+- `greetd/config.toml` and `greetd/start-hyprland`
+- `vconsole.conf` and `X11/xorg.conf.d/00-keyboard.conf`
 - `NetworkManager/conf.d/10-iwd.conf`
 - `systemd/network/20-ethernet.network`, `20-wlan.network`, `20-wwan.network`
 - `systemd/zram-generator.conf`
 - `environment`
-- unidades y `tmpfiles.d` que agregue system-manager
+- units and `tmpfiles.d` added by system-manager
 
-El resto de `/etc` sigue siendo de Arch o se configura a mano.
+The rest of `/etc` belongs to Arch or is configured manually.
 
-Las configuraciones de red usan `replaceExisting = true` para que el primer switch pueda reemplazar los archivos que ya existan. Los backups de `/etc` se guardan en `/var/backups/nix-*` y se restauran con `bootstrap/restore-etc.sh`.
+The network configs use `replaceExisting = true` so the first switch can replace files that already exist. `/etc` backups are stored under `/var/backups/nix-*` and restored with `bootstrap/restore-etc.sh`.
 
-`/boot` y systemd-boot quedan fuera: se gestionan a mano.
+`/boot` and systemd-boot are out of scope: they are managed manually.
 
-## Sistema de packs
+## Pack system
 
-- `core` siempre se importa.
-- `packs.nix` decide qué packs de usuario están activos.
-- `lib/packs.nix` contiene la lista de packs válidos; el tipo `enum` evita typos.
-- Cada pack usa `lib.mkIf (builtins.elem "<pack>" config.my.enabledPacks)`.
-- `work_flow` es el único archivo condicionado: solo existe si `dev` está activo.
+- `core` is always imported.
+- `packs.nix` decides which user packs are active.
+- `lib/packs.nix` contains the list of valid packs; the `enum` type prevents typos.
+- Each pack uses `lib.mkIf (builtins.elem "<pack>" config.my.enabledPacks)`.
+- `work_flow` is the only conditionally linked file: it exists only when `dev` is active.
 
-Packs actuales: `core`, `daily`, `dev`, `games`, `hacking`.
+Current packs: `core`, `daily`, `dev`, `games`, `hacking`.
 
-### Cómo agregar un pack
+### How to add a pack
 
-1. Crear `home/packs/mipack/default.nix`:
+1. Create `home/packs/mypack/default.nix`:
 
 ```nix
 { config, lib, pkgs, ... }:
 {
-  config = lib.mkIf (builtins.elem "mipack" config.my.enabledPacks) {
+  config = lib.mkIf (builtins.elem "mypack" config.my.enabledPacks) {
     home.packages = with pkgs; [
-      # paquetes
+      # packages
     ];
   };
 }
 ```
 
-2. Agregarlo a `lib/packs.nix`:
+2. Add it to `lib/packs.nix`:
 
 ```nix
-known = [ "daily" "dev" "games" "hacking" "mipack" ];
+known = [ "daily" "dev" "games" "hacking" "mypack" ];
 ```
 
-3. Importarlo en `home/demian.nix`:
+3. Import it in `home/demian.nix`:
 
 ```nix
-./packs/mipack
+./packs/mypack
 ```
 
-4. Activarlo en `packs.nix` y ejecutar `home-manager switch`.
+4. Enable it in `packs.nix` and run `home-manager switch`.
 
-5. Documentarlo en `PACKS.md` y registrar el cambio en `CHANGELOG.md`.
+5. Document it in `PACKS.md` and record the change in `CHANGELOG.md`.
 
-## Cómo extender
+## How to extend
 
-### Agregar un paquete de usuario
+### Add a user package
 
-- Si pertenece a un pack existente, agregarlo al módulo correspondiente.
-- Si es transversal y siempre va, va en `home/packs/core/packages.nix`.
-- Si es de un pack apagado, respetar el `mkIf`.
+- If it belongs to an existing pack, add it to the matching module.
+- If it is cross-cutting and always needed, add it to `home/packs/core/packages.nix`.
+- If it belongs to a disabled pack, respect the `mkIf`.
 
-### Agregar un módulo
+### Add a module
 
-1. Crear `home/modules/mimodulo.nix`.
-2. Importarlo en `home/demian.nix`.
-3. Si enlaza archivos del repo, usar `config.my.dotfile`.
-4. Si genera archivos que Home Manager también genera, enlazar solo el fragmento propio.
+1. Create `home/modules/mymodule.nix`.
+2. Import it in `home/demian.nix`.
+3. If it links repo files, use `config.my.dotfile`.
+4. If it generates files that Home Manager also generates, link only the custom fragment.
 
-### Agregar un archivo a `/etc`
+### Add a `/etc` file
 
-1. Poner el archivo en `etc/...`.
-2. Declararlo en `system/<área>.nix` con `environment.etc."ruta".source = ../etc/...;`.
-3. Si el archivo ya existe y no es un symlink de system-manager, evaluar `replaceExisting = true`.
-4. Agregarlo a `managed_etc_files` en `bootstrap/lib.sh` si el bootstrap tiene que respaldarlo.
-5. Probar con `nix run .#system-manager -- build --flake .#arch` antes del switch.
+1. Put the file under `etc/...`.
+2. Declare it in `system/<area>.nix` with `environment.etc."path".source = ../etc/...;`.
+3. If the file already exists and is not a system-manager symlink, consider `replaceExisting = true`.
+4. Add it to `managed_etc_files` in `bootstrap/lib.sh` if the bootstrap must back it up.
+5. Test with `nix run .#system-manager -- build --flake .#arch` before switching.
 
-### Agregar un paquete no libre
+### Add an unfree package
 
-`home/demian.nix` usa `allowUnfreePredicate` con una lista de nombres. Para agregar uno:
+`home/demian.nix` uses `allowUnfreePredicate` with a list of names. To add one:
 
-1. Buscar el nombre con `lib.getName pkgs.<paquete>` o el error de evaluación.
-2. Agregarlo a la lista.
-3. Ejecutar `home-manager switch`.
+1. Find the name with `lib.getName pkgs.<package>` or from the evaluation error.
+2. Add it to the list.
+3. Run `home-manager switch`.
 
-### Agregar un script
+### Add a script
 
-1. Crear el script en `.local/bin/`.
-2. Enlazarlo en `home/modules/scripts.nix`.
-3. Si depende de un pack, usar `lib.optionalAttrs` como `work_flow`.
-4. Documentar sus dependencias externas (`grim`, `magick`, `playerctl`, etc.).
+1. Create the script in `.local/bin/`.
+2. Link it in `home/modules/scripts.nix`.
+3. If it depends on a pack, use `lib.optionalAttrs` like `work_flow`.
+4. Document its external dependencies (`grim`, `magick`, `playerctl`, etc.).
 
-### Dependencias de los scripts
+### Script dependencies
 
-| Script | Depende de |
+| Script | Depends on |
 |---|---|
 | `panels.sh` | `grim`, `magick` |
-| `power.sh` | `hostnamectl`, batería en `/sys/class/power_supply` |
+| `power.sh` | `hostnamectl`, battery under `/sys/class/power_supply` |
 | `player.sh` | `playerctl` |
 | `bluetooth.sh` | `bluetoothctl` |
 | `network.sh` | `ip`, `awk` |
 | `hdmi-audio` | `pactl` |
 | `work_flow` | `kitty`, `lazygit`, `nvim`, `opencode` |
 
-Los scripts son symlinks al repo, no wrappers: dependen del `PATH` del sistema.
+The scripts are symlinks to the repo, not wrappers: they depend on the system `PATH`.
 
-## Excepciones
+## Exceptions
 
-| Tema | Decisión |
+| Topic | Decision |
 |---|---|
-| Neovim | Queda independiente, con `vim.pack` y Mason; no se gestiona con Nix |
-| Steam | Queda en pacman por 32 bits, FHS y drivers; requiere `multilib` |
-| Dolphin | Queda en pacman por integración KDE/KIO |
-| Zotero | Queda en AUR porque nixpkgs arrastra un Firefox ESR inseguro |
-| Zoom | Queda en AUR porque el paquete de nixpkgs está roto |
-| CUPS / HPLIP / reflector | Quedan en pacman; CUPS se habilita aparte |
-| Huérfanos de pacman | No se limpian; hay formateo previsto |
-| GPU | Home Manager usa `non-nixos-gpu-setup`; ya está aplicado |
-| `/boot` | Manual; no se gestiona desde Nix |
+| Neovim | Stays independent, with `vim.pack` and Mason; not managed by Nix |
+| Steam | Stays in pacman due to 32-bit, FHS, and drivers; requires `multilib` |
+| Dolphin | Stays in pacman for KDE/KIO integration |
+| Zotero | Stays in AUR because nixpkgs pulls in an insecure Firefox ESR |
+| Zoom | Stays in AUR because the nixpkgs package is broken |
+| CUPS / HPLIP / reflector | Stay in pacman; CUPS is enabled separately |
+| Orphaned pacman packages | Not cleaned up; a format is planned |
+| GPU | Home Manager uses `non-nixos-gpu-setup`; it is already applied |
+| `/boot` | Manual; not managed by Nix |
 
 ## Flake
 
-Entradas:
+Inputs:
 
 - `nixpkgs`: `nixos-unstable`.
-- `home-manager`: `master`, siguiendo el nixpkgs del flake.
-- `system-manager`: `main`, siguiendo el nixpkgs del flake.
+- `home-manager`: `master`, following the flake's nixpkgs.
+- `system-manager`: `main`, following the flake's nixpkgs.
 
-Salidas:
+Outputs:
 
-- `homeConfigurations."demian@arch"`: configuración de usuario.
-- `systemConfigs.arch`: configuración de `/etc`.
-- `packages.x86_64-linux.home-manager` y `system-manager`: CLIs fijados al `flake.lock`.
+- `homeConfigurations."demian@arch"`: user configuration.
+- `systemConfigs.arch`: `/etc` configuration.
+- `packages.x86_64-linux.home-manager` and `system-manager`: CLIs pinned to `flake.lock`.
 - `formatter.x86_64-linux`: `nixfmt`.
 
-`flake.lock` fija las versiones. Los bootstrap usan `nix run .#home-manager` y `nix run .#system-manager`, no `master`/`main` directo.
+`flake.lock` pins the versions. The bootstrap uses `nix run .#home-manager` and `nix run .#system-manager`, not `master`/`main` directly.
 
-## Actualización y rollback
+## Updates and rollback
 
 ```bash
 nix flake update
@@ -232,17 +232,17 @@ nix run .#home-manager -- switch --flake .#demian@arch -b backup
 sudo nix run .#system-manager -- switch --flake .#arch --sudo
 ```
 
-- `home.stateVersion` no es la versión de los paquetes. Se deja en `26.05` y solo se cambia siguiendo las notas de Home Manager.
-- Home Manager tiene rollback: `home-manager generations` y `home-manager switch --rollback`.
-- system-manager no tiene rollback: los backups de `/etc` son la red de seguridad.
-- `nix-collect-garbage -d` borra generaciones viejas y paquetes sin referencias. No borra el repo.
+- `home.stateVersion` is not the package version. Keep it at `26.05` and only change it following the Home Manager release notes.
+- Home Manager has rollback: `home-manager generations` and `home-manager switch --rollback`.
+- system-manager has no rollback: the `/etc` backups are the safety net.
+- `nix-collect-garbage -d` deletes old generations and unreferenced packages. It does not delete the repo.
 
-## Red
+## Network
 
-Dos modos:
+Two modes:
 
-- **casa**: `iwd` + `systemd-networkd`.
-- **universidad**: `NetworkManager` con backend `iwd`.
+- **home**: `iwd` + `systemd-networkd`.
+- **university**: `NetworkManager` with the `iwd` backend.
 
 ```bash
 ./bootstrap/net-mode.sh status
@@ -250,25 +250,25 @@ sudo ./bootstrap/net-mode.sh home
 sudo ./bootstrap/net-mode.sh university
 ```
 
-El cambio es persistente: habilita/deshabilita los servicios correspondientes.
+The change is persistent: it enables/disables the matching services.
 
-En una instalación nueva, `archinstall` puede dejar NetworkManager activo. El bootstrap no fuerza el modo; después de entrar, ejecutar `sudo ./bootstrap/net-mode.sh home` y conectar el Wi-Fi con `iwctl` si hace falta.
+On a fresh install, `archinstall` may leave NetworkManager active. The bootstrap does not force the mode; after logging in, run `sudo ./bootstrap/net-mode.sh home` and connect the Wi-Fi with `iwctl` if needed.
 
-## Validación
+## Validation
 
-`bootstrap/check.sh` valida:
+`bootstrap/check.sh` validates:
 
-- sintaxis de todos los scripts de `bootstrap/`;
-- whitespace de git;
-- presencia de los documentos principales;
+- syntax of every script in `bootstrap/`;
+- git whitespace;
+- presence of the main documents;
 - `nix flake check`;
-- evaluación de Home Manager y system-manager.
+- Home Manager and system-manager evaluation.
 
-La prueba de fuego es una instalación en VM siguiendo `INSTALL.md`. El estado actual de validación está en `README.md`.
+The real test is a VM install following `INSTALL.md`. The current validation state is in `README.md`.
 
-## Rama y merge
+## Branch and merge
 
-- Rama de trabajo: `nix-migration`.
-- `main` queda intacto.
-- `INSTALL.md` clona `nix-migration` hasta que se haga el merge.
-- Antes del merge: prueba en VM, reinicio real y CUPS. La documentación P4 ya está.
+- Working branch: `nix-migration`.
+- `main` stays untouched.
+- `INSTALL.md` clones `nix-migration` until the merge happens.
+- Before merging: VM test, real reboot, and CUPS. The P4 documentation is done.

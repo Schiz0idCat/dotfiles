@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# P0: aplicar system-manager, cambiar SDDM -> greetd y validar.
-# Ejecutar con sudo desde el repo:
+# P0: apply system-manager, switch SDDM -> greetd, and validate.
+# Run with sudo from the repo:
 #   sudo ./bootstrap/p0-system.sh
 #
-# No reinicia la máquina.
+# Does not reboot the machine.
 #
-# Variables opcionales:
-#   SKIP_GPU=1   no ejecutar el setup de GPU de Home Manager
+# Optional variables:
+#   SKIP_GPU=1   do not run the Home Manager GPU setup
 #
 set -euo pipefail
 
@@ -33,33 +33,33 @@ mkdir -p "${BACKUP_DIR}"
 
 enable_flakes "${BACKUP_DIR}"
 
-echo "==> Validando system-manager (build)"
+echo "==> Validating system-manager (build)"
 build_system "${REPO_DIR}"
 
-echo "==> Respaldando archivos de /etc"
+echo "==> Backing up /etc files"
 backup_managed_etc "${BACKUP_DIR}"
 
-echo "==> Aplicando system-manager"
+echo "==> Applying system-manager"
 switch_system "${REPO_DIR}"
 
-echo "==> Configurando login"
+echo "==> Configuring login"
 switch_login
 
 setup_gpu
 verify_system
 
 echo
-echo "==> Estado"
+echo "==> Status"
 printf "greetd: %s\n" "$(systemctl is-enabled greetd.service 2>/dev/null || echo no)"
-printf "sddm:   %s\n" "$(systemctl is-enabled sddm.service 2>/dev/null || echo no instalado)"
+printf "sddm:   %s\n" "$(systemctl is-enabled sddm.service 2>/dev/null || echo not installed)"
 echo
-echo "Listo. NO se reinició nada."
-echo "Probá greetd reiniciando:"
+echo "Done. NOTHING was rebooted."
+echo "Test greetd by rebooting:"
 echo "  sudo reboot"
 echo
-echo "Si greetd falla, desde una TTY (Ctrl+Alt+F2):"
+echo "If greetd fails, from a TTY (Ctrl+Alt+F2):"
 echo "  sudo systemctl status greetd"
 echo "  journalctl -u greetd -n 50"
-echo "  Hyprland   # arranca la sesión a mano"
+echo "  Hyprland   # starts the session manually"
 echo
-echo "Backup de /etc en: ${BACKUP_DIR}"
+echo "Backup of /etc at: ${BACKUP_DIR}"
