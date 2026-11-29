@@ -1,11 +1,13 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }:
 {
   imports = [
+    inputs.luciole.homeModules.default
     ../packs.nix
     ./packs.nix
     ./packs/core
@@ -31,6 +33,14 @@
   targets.genericLinux.enable = true;
 
   programs.home-manager.enable = true;
+  programs.luciole.enable = true;
+
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications = {
+      "inode/directory" = "dev.noctalia.luciole.desktop";
+    };
+  };
 
   nixpkgs.config.allowUnfreePredicate =
     pkg:

@@ -19,10 +19,10 @@ hl.window_rule({
     no_focus = true
 })
 
--- Open Dolphin file manager as a centered floating window
+-- Open Luciole file manager as a centered floating window
 hl.window_rule({
-    name = "dolphin-floating",
-    match = { class = "^(org%.kde%.dolphin)$" },
+    name = "luciole-floating",
+    match = { class = "^(dev%.noctalia%.luciole)$" },
     float = true,
     size = { 1000, 700 },
     center = true

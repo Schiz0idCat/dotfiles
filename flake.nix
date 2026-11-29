@@ -13,10 +13,12 @@
       url = "github:numtide/system-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    luciole.url = "github:noctalia-dev/luciole";
   };
 
   outputs =
-    {
+    inputs@{
       self,
       nixpkgs,
       home-manager,
@@ -29,6 +31,7 @@
     {
       homeConfigurations."demian@arch" = home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.${system};
+        extraSpecialArgs = { inherit inputs; };
         modules = [ ./home/demian.nix ];
       };
 

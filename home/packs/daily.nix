@@ -20,8 +20,8 @@
       pavucontrol
     ];
 
-    # Dolphin, Zotero y Zoom quedan en pacman/AUR:
-    # Dolphin for KDE/KIO integration, Zotero because nixpkgs pulls in an
+    # Luciole comes from its own flake (see flake.nix).
+    # Zotero and Zoom stay in AUR: Zotero because nixpkgs pulls in an
     # insecure Firefox ESR, and Zoom because the nixpkgs package is broken.
   };
 }

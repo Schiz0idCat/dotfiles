@@ -153,6 +153,7 @@ sudo ./bootstrap/net-mode.sh university
 ## Notes
 
 - Hyprland, Kitty, zsh, Neovim, Steam, CUPS, HPLIP, and reflector stay in pacman.
+- Luciole needs GVfs for trash and remote folders: `sudo pacman -S gvfs`.
 - CUPS is installed but the service is off: `sudo systemctl enable --now cups`.
 - `/boot` and systemd-boot are managed manually.
 - `nixpkgs` follows `nixos-unstable`; updating can bring large changes.
