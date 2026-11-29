@@ -44,7 +44,7 @@ If the user or path is different, adjust `home/demian.nix`, `my.dotfilesDir`, an
    sudo reboot
    ```
 
-The bootstrap installs the pacman base packages, enables Nix, iwd, Bluetooth, CUPS, reflector, and greetd, backs up the `/etc` files it replaces, and applies Home Manager + system-manager.
+The bootstrap installs the pacman base packages, enables Nix, iwd, Bluetooth, reflector, and greetd, backs up the `/etc` files it replaces, and applies Home Manager + system-manager.
 
 If `archinstall` left NetworkManager active and you want iwd + systemd-networkd:
 

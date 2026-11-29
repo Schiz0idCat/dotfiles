@@ -1,10 +1,10 @@
 #!/bin/sh
 
 fetch() {
-	player=$(eval "playerctl -l | head -n 1" 2>&1)
+	player=$(playerctl -l 2>&1 | head -n 1)
 	symbol="<span>  </span>"
-	name=$(eval "playerctl metadata title" 2>&1)
-	artist=$(eval "playerctl metadata artist" 2>&1)
+	name=$(playerctl metadata title 2>&1)
+	artist=$(playerctl metadata artist 2>&1)
 	case "$player" in
 		"chromium"* )
 			symbol="<span>  </span>"

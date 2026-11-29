@@ -1,16 +1,16 @@
 #!/bin/sh
 
-. "$HOME/.config/hypr/colors/colors-hyprlock.sh"
+. "$HOME/.config/hypr/colors/load-colors.sh"
 . "$HOME/.config/hypr/sizes/sizes-hyprlock.sh"
 
-cache_dir="$HOME"/.cache/hyprlock-cache
-[ ! -d "$cache_dir" ] && mkdir -p "$cache_dir"	# Make cache directory if it's not there
+cache_dir="$HOME/.cache/hyprlock-cache"
+mkdir -p "$cache_dir"
 
 grim "$cache_dir/screenshot.png"
 
 # Crop screenshot to required size
 # Resize to 0.1x, apply size 5 blur, resize to 10x (essentially being 50x blur for less resources used)
-# Generate a 0.1x size overlay of $color1, 40% alpha and resize it 10x
+# Generate a 0.1x size overlay of $background, 40% alpha and resize it 10x
 # Composite it on top of blurred screenshot
 # Split top and bottom panels
 

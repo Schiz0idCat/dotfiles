@@ -36,12 +36,7 @@ echo "==> Enabling base services"
 systemctl enable --now iwd.service
 systemctl enable --now bluetooth.service
 systemctl enable --now nix-daemon.service
-systemctl enable --now cups.service
 systemctl enable --now reflector.timer
-systemctl enable greetd.service
-
-systemctl disable sddm.service 2>/dev/null || true
-systemctl disable tailscaled.service 2>/dev/null || true
 
 enable_flakes "${BACKUP_DIR}"
 
@@ -54,8 +49,7 @@ backup_managed_etc "${BACKUP_DIR}"
 echo "==> Applying Home Manager"
 sudo -u "${USER_NAME}" \
   env HOME="/home/${USER_NAME}" NIX_CONFIG="${NIX_CONFIG}" \
-  nix --extra-experimental-features 'nix-command flakes' \
-  run "${REPO_DIR}#home-manager" -- \
+  "${NIX[@]}" run "${REPO_DIR}#home-manager" -- \
   switch --flake "${REPO_DIR}#demian@arch" -b backup
 
 echo "==> Applying system-manager"

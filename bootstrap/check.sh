@@ -15,19 +15,23 @@ for script in bootstrap/*.sh; do
   echo "    OK ${script}"
 done
 
+echo "==> User script syntax"
+while IFS= read -r script; do
+  sh -n "${script}"
+  echo "    OK ${script}"
+done < <(find .local/bin .config/hypr -type f -name '*.sh' | sort)
+
 echo "==> Git whitespace"
 git diff --check
 git diff --cached --check
 echo "    OK"
 
 echo "==> Documentation"
-for doc in README.md; do
-  if [[ ! -f "${doc}" ]]; then
-    echo "    MISSING ${doc}" >&2
-    exit 1
-  fi
-  echo "    OK ${doc}"
-done
+if [[ ! -f README.md ]]; then
+  echo "    MISSING README.md" >&2
+  exit 1
+fi
+echo "    OK README.md"
 
 echo "==> Flake"
 "${NIX[@]}" flake check --no-build

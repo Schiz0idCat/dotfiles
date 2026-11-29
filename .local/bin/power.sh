@@ -1,6 +1,6 @@
 #!/bin/sh
 
-. "$HOME/.config/hypr/colors/colors-hyprlock.sh"
+. "$HOME/.config/hypr/colors/load-colors.sh"
 percentage() {
 	if [ "$desktop" -eq "1" ]; then
 		echo "<span>  </span>"
@@ -28,8 +28,8 @@ status() {
 	a_count=0
 	b_count=0
 	for battery in /sys/class/power_supply/BAT*; do
-		status=$(cat "$battery"/status)
-		case "$status" in
+		battery_status=$(cat "$battery"/status)
+		case "$battery_status" in
 			"Charging" )
 				return 1;;
 			"Discharging" )
@@ -42,13 +42,13 @@ status() {
 		bat_count=$((bat_count+1))
 	done
 	if [ "$a_count" -eq "$bat_count" ]; then
-		status="Not charging"
+		battery_status="Not charging"
 		return 3
 	elif [ "$b_count" -eq "$bat_count" ]; then
-		status="Full"
+		battery_status="Full"
 		return 4
 	else
-		status="Unknown"
+		battery_status="Unknown"
 		return 5
 	fi
 }
@@ -110,5 +110,5 @@ case "$1" in
 		echo "$percent%";;
 	"-s" )
 		status
-		echo "<span style='italic' weight='light'> $status </span>";;
+		echo "<span style='italic' weight='light'> $battery_status </span>";;
 esac
