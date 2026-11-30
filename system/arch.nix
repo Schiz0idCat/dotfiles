@@ -7,6 +7,7 @@
     ./environment.nix
     ./packs.nix
     ./pacman.nix
+    ./maintenance.nix
   ];
 
   system-manager.allowAnyDistro = true;

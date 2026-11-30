@@ -117,5 +117,14 @@ done <<<"${known_repos}"
 
 echo "    OK generated pacman.conf"
 
+echo "==> Maintenance timers"
+"${NIX[@]}" eval \
+  '.#systemConfigs.arch.config.systemd.timers' \
+  --apply 'timers:
+    if builtins.hasAttr "nix-gc" timers then
+      true
+    else
+      throw "missing nix-gc timer"'
+
 echo
 echo "Checks OK"

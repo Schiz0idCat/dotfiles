@@ -15,10 +15,11 @@ pipewire-pulse
 wireplumber
 zram-generator
 
-# Printing and mirrors: kept in this setup.
+# Printing, mirrors, and maintenance: kept in this setup.
 cups
 hplip
 reflector
+pacman-contrib
 
 greetd
 greetd-tuigreet

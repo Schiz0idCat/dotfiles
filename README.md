@@ -222,10 +222,30 @@ sudo ./bootstrap/packs-sync.sh
 home-manager generations
 home-manager switch --rollback
 
-# Nix cleanup
-home-manager expire-generations '-14 days'
-nix-collect-garbage -d
+# Cache inspection (the timers below run weekly)
+paccache -d
+nix-collect-garbage --dry-run
 ```
+
+Cache and generation cleanup is automated by systemd timers:
+
+- `paccache.timer` keeps the three most recent versions of each package in
+  `/var/cache/pacman/pkg`.
+- `nix-gc.timer` runs as `demian`, deletes Nix and Home Manager generations
+  older than 14 days, and collects unreachable store paths.
+
+`auto-optimise-store = true` is written to `/etc/nix/nix.conf` by the
+bootstrap; run `sudo nix store optimise` once on an existing store.
+
+Pacman orphans are not removed automatically. Review them before removing:
+
+```bash
+pacman -Qdt
+sudo pacman -Rns $(pacman -Qdtq)
+sudo pacdiff
+```
+
+Flatpak is not used by this setup, so no Flatpak cache cleanup is configured.
 
 system-manager has no rollback. Backups live under `/var/backups/nix-*` and can be restored with:
 

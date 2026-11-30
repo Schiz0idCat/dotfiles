@@ -47,6 +47,11 @@ enable_flakes() {
     printf '\nexperimental-features = nix-command flakes\n' >> "${conf}"
     echo "    flakes enabled in ${conf}"
   fi
+
+  if ! grep -Eq '^[[:space:]]*auto-optimise-store[[:space:]]*=' "${conf}" 2>/dev/null; then
+    printf 'auto-optimise-store = true\n' >> "${conf}"
+    echo "    auto-optimise-store enabled in ${conf}"
+  fi
 }
 
 managed_etc_files() {
