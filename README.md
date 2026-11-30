@@ -237,11 +237,18 @@ Cache and generation cleanup is automated by systemd timers:
 - `nix-gc-<user>.timer` runs as each configured user, deletes Nix and Home
   Manager generations older than the configured retention (14 days by
   default), and collects unreachable store paths.
+- `cache-cleanup.timer` runs weekly in the user session and removes
+  regenerable Brave and Spotify caches, skipping applications that are
+  running.
+- `btrfs-scrub-<mount>.timer` runs monthly on each configured btrfs mount.
 
 The GC users, their home/state directories and retention, plus the package,
 schedule, and random delay are configurable through `my.maintenance.nixGc` in
-the system configuration. The default is the `demian` user; setting `users`
-replaces that default, so configure all desired users explicitly:
+the system configuration. The cache cleanup schedule is configurable through
+`my.maintenance.cacheClean.dates`. The btrfs scrub mounts, schedule, and
+random delay are configurable through `my.maintenance.btrfsScrub`. The default
+is the `demian` user; setting `users` replaces that default, so configure all
+desired users explicitly:
 
 ```nix
 my.maintenance.nixGc.users = {
@@ -253,6 +260,44 @@ my.maintenance.nixGc.users = {
 };
 ```
 
+### Application caches
+
+Brave's HTTP disk cache is capped at 1 GiB through
+`home/packs/daily/default.nix` (`commandLineArgs = "--disk-cache-size=1073741824"`).
+The separate `Code Cache` directory is removed by the weekly cleanup.
+
+The cleanup script can be run manually:
+
+```bash
+~/.local/bin/cache-cleanup --dry-run
+~/.local/bin/cache-cleanup
+~/.local/bin/cache-cleanup --aggressive
+```
+
+`--aggressive` also removes Spotify's `Data` directory, which contains offline
+audio. It is not used by the timer. Both Brave and Spotify are skipped if they
+are running.
+
+### Filesystem
+
+Btrfs scrub is declarative through `my.maintenance.btrfsScrub`. By default it
+scrubs `/` monthly with low I/O priority and a persistent timer. Setting
+`mounts` replaces that default, so list every mount explicitly:
+
+```nix
+my.maintenance.btrfsScrub.mounts = {
+  root.path = "/";
+  home.path = "/home";
+};
+```
+
+Do not enable `fstrim.timer` on this setup: the root filesystem already uses
+`discard=async`. Check scrub results with:
+
+```bash
+sudo btrfs scrub status /
+```
+
 The bootstrap writes `auto-optimise-store = true`, installs `pacman-contrib`,
 and enables `paccache.timer`. On an existing install, run the idempotent
 maintenance setup:
@@ -261,7 +306,8 @@ maintenance setup:
 sudo ./bootstrap/maintenance.sh
 ```
 
-Then apply system-manager to install the `nix-gc-<user>` timers:
+Then apply system-manager to install the `nix-gc-<user>` and btrfs scrub
+timers:
 
 ```bash
 sudo nix run .#system-manager -- switch --flake .#arch --sudo

@@ -4,10 +4,17 @@
   pkgs,
   ...
 }:
+let
+  # Keep the Chromium HTTP disk cache bounded; the cleanup timer handles the
+  # separate Code Cache directory.
+  braveWithCacheLimit = pkgs.brave.override {
+    commandLineArgs = "--disk-cache-size=1073741824";
+  };
+in
 {
   config = lib.mkIf config.my.packEnabled.daily {
     home.packages = with pkgs; [
-      brave
+      braveWithCacheLimit
       firefox
       spotify
       mpv

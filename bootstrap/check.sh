@@ -172,5 +172,74 @@ else
   echo "    nix-gc disabled"
 fi
 
+echo "==> Btrfs scrub"
+btrfs_enabled="$("${NIX[@]}" eval --json \
+  '.#systemConfigs.arch.config.my.maintenance.btrfsScrub.enable')"
+
+if [[ "${btrfs_enabled}" == "true" ]]; then
+  mapfile -t btrfs_mounts < <("${NIX[@]}" eval --raw \
+    '.#systemConfigs.arch.config.my.maintenance.btrfsScrub.mounts' \
+    --apply 'mounts: builtins.concatStringsSep "\n" (builtins.attrNames mounts)')
+
+  btrfs_dates="$("${NIX[@]}" eval --raw \
+    '.#systemConfigs.arch.config.my.maintenance.btrfsScrub.dates')"
+  btrfs_accuracy="$("${NIX[@]}" eval --raw \
+    '.#systemConfigs.arch.config.my.maintenance.btrfsScrub.accuracySec')"
+  btrfs_delay="$("${NIX[@]}" eval --raw \
+    '.#systemConfigs.arch.config.my.maintenance.btrfsScrub.randomizedDelaySec')"
+  btrfs_timers="$("${NIX[@]}" eval --raw \
+    '.#systemConfigs.arch.config.systemd.timers' \
+    --apply 'timers: builtins.concatStringsSep "\n" (builtins.attrNames timers)')"
+
+  if (( ${#btrfs_mounts[@]} == 0 )); then
+    echo "    no btrfs mounts configured"
+  fi
+
+  for name in "${btrfs_mounts[@]}"; do
+    path="$("${NIX[@]}" eval --raw \
+      ".#systemConfigs.arch.config.my.maintenance.btrfsScrub.mounts.\"${name}\".path")"
+    unit="$("${NIX[@]}" eval --raw \
+      '.#systemConfigs.arch.config.systemd.units' \
+      --apply "units: units.\"btrfs-scrub-${name}.service\".text")"
+    timer="$("${NIX[@]}" eval --raw \
+      '.#systemConfigs.arch.config.systemd.units' \
+      --apply "units: units.\"btrfs-scrub-${name}.timer\".text")"
+
+    grep -Fqx "btrfs-scrub-${name}" <<<"${btrfs_timers}"
+    grep -Fqx "ConditionPathIsMountPoint=${path}" <<<"${unit}"
+    grep -Fqx "RequiresMountsFor=${path}" <<<"${unit}"
+    grep -Fq -- "btrfs scrub start -B ${path}" <<<"${unit}"
+    grep -Fqx "OnCalendar=${btrfs_dates}" <<<"${timer}"
+    grep -Fqx "AccuracySec=${btrfs_accuracy}" <<<"${timer}"
+    grep -Fqx 'Persistent=true' <<<"${timer}"
+    grep -Fqx "RandomizedDelaySec=${btrfs_delay}" <<<"${timer}"
+    echo "    OK btrfs-scrub-${name} (${path})"
+  done
+else
+  echo "    btrfs scrub disabled"
+fi
+
+echo "==> Cache cleanup"
+cache_cleanup_enabled="$("${NIX[@]}" eval --json \
+  '.#homeConfigurations."demian@arch".config.my.maintenance.cacheClean.enable')"
+
+if [[ "${cache_cleanup_enabled}" == "true" ]]; then
+  "${NIX[@]}" eval \
+    '.#homeConfigurations."demian@arch".config.systemd.user.timers' \
+    --apply 'timers:
+      if builtins.hasAttr "cache-cleanup" timers then
+        true
+      else
+        throw "missing cache-cleanup timer"'
+
+  cache_cleanup_script="$("${NIX[@]}" eval --raw \
+    '.#homeConfigurations."demian@arch".config.home.file' \
+    --apply 'files: files.".local/bin/cache-cleanup".source')"
+  sh -n "${cache_cleanup_script}"
+  echo "    OK cache-cleanup"
+else
+  echo "    cache-cleanup disabled"
+fi
+
 echo
 echo "Checks OK"

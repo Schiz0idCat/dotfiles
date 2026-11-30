@@ -4,9 +4,10 @@
   ...
 }:
 let
-  cfg = config.my.maintenance.nixGc;
+  nixGcCfg = config.my.maintenance.nixGc;
+  btrfsCfg = config.my.maintenance.btrfsScrub;
 
-  mkService = name: user: {
+  mkNixGcService = name: user: {
     description = "Nix garbage collection for ${name}";
     wants = [ "nix-daemon.service" ];
     unitConfig.After = [ "nix-daemon.service" ];
@@ -20,18 +21,43 @@ let
       User = name;
       # --delete-older-than expires generations and collects garbage in one
       # step; nix store gc alone does not remove old profile generations.
-      ExecStart = "${cfg.package} --delete-older-than ${user.retention}";
+      ExecStart = "${nixGcCfg.package} --delete-older-than ${user.retention}";
       Nice = 19;
       IOSchedulingClass = "idle";
     };
   };
 
-  mkTimer = _name: _user: {
+  mkNixGcTimer = _name: _user: {
     wantedBy = [ "timers.target" ];
     timerConfig = {
-      OnCalendar = cfg.dates;
+      OnCalendar = nixGcCfg.dates;
       Persistent = true;
-      RandomizedDelaySec = cfg.randomizedDelaySec;
+      RandomizedDelaySec = nixGcCfg.randomizedDelaySec;
+    };
+  };
+
+  mkBtrfsService = _name: mount: {
+    description = "Btrfs scrub on ${mount.path}";
+    unitConfig = {
+      ConditionPathIsMountPoint = mount.path;
+      RequiresMountsFor = mount.path;
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${btrfsCfg.package} scrub start -B ${mount.path}";
+      KillSignal = "SIGINT";
+      Nice = 19;
+      IOSchedulingClass = "idle";
+    };
+  };
+
+  mkBtrfsTimer = _name: _mount: {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = btrfsCfg.dates;
+      AccuracySec = btrfsCfg.accuracySec;
+      Persistent = true;
+      RandomizedDelaySec = btrfsCfg.randomizedDelaySec;
     };
   };
 in
@@ -93,13 +119,74 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    systemd.services = lib.mapAttrs' (
-      name: user: lib.nameValuePair "nix-gc-${name}" (mkService name user)
-    ) cfg.users;
+  options.my.maintenance.btrfsScrub = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Run btrfs scrub on the configured mounts.";
+    };
 
-    systemd.timers = lib.mapAttrs' (
-      name: user: lib.nameValuePair "nix-gc-${name}" (mkTimer name user)
-    ) cfg.users;
+    package = lib.mkOption {
+      type = lib.types.str;
+      default = "/usr/bin/btrfs";
+      description = "btrfs executable to run.";
+    };
+
+    mounts = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options.path = lib.mkOption {
+            type = lib.types.str;
+            description = "Btrfs mount point to scrub.";
+          };
+        }
+      );
+      default = {
+        root = {
+          path = "/";
+        };
+      };
+      description = "Btrfs mount points to scrub, keyed by unit name suffix.";
+    };
+
+    dates = lib.mkOption {
+      type = lib.types.singleLineStr;
+      default = "monthly";
+      description = "systemd OnCalendar expression for the scrub.";
+    };
+
+    accuracySec = lib.mkOption {
+      type = lib.types.singleLineStr;
+      default = "1d";
+      description = "systemd AccuracySec value for the scrub timer.";
+    };
+
+    randomizedDelaySec = lib.mkOption {
+      type = lib.types.singleLineStr;
+      default = "1w";
+      description = "Randomized delay before each scrub.";
+    };
   };
+
+  config = lib.mkMerge [
+    (lib.mkIf nixGcCfg.enable {
+      systemd.services = lib.mapAttrs' (
+        name: user: lib.nameValuePair "nix-gc-${name}" (mkNixGcService name user)
+      ) nixGcCfg.users;
+
+      systemd.timers = lib.mapAttrs' (
+        name: user: lib.nameValuePair "nix-gc-${name}" (mkNixGcTimer name user)
+      ) nixGcCfg.users;
+    })
+
+    (lib.mkIf btrfsCfg.enable {
+      systemd.services = lib.mapAttrs' (
+        name: mount: lib.nameValuePair "btrfs-scrub-${name}" (mkBtrfsService name mount)
+      ) btrfsCfg.mounts;
+
+      systemd.timers = lib.mapAttrs' (
+        name: mount: lib.nameValuePair "btrfs-scrub-${name}" (mkBtrfsTimer name mount)
+      ) btrfsCfg.mounts;
+    })
+  ];
 }
