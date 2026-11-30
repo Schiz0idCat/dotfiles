@@ -118,13 +118,59 @@ done <<<"${known_repos}"
 echo "    OK generated pacman.conf"
 
 echo "==> Maintenance timers"
-"${NIX[@]}" eval \
-  '.#systemConfigs.arch.config.systemd.timers' \
-  --apply 'timers:
-    if builtins.hasAttr "nix-gc" timers then
-      true
-    else
-      throw "missing nix-gc timer"'
+nix_gc_enabled="$("${NIX[@]}" eval --json \
+  '.#systemConfigs.arch.config.my.maintenance.nixGc.enable')"
+
+if [[ "${nix_gc_enabled}" == "true" ]]; then
+  mapfile -t nix_gc_users < <("${NIX[@]}" eval --raw \
+    '.#systemConfigs.arch.config.my.maintenance.nixGc.users' \
+    --apply 'users: builtins.concatStringsSep "\n" (builtins.attrNames users)')
+
+  nix_gc_timers="$("${NIX[@]}" eval --raw \
+    '.#systemConfigs.arch.config.systemd.timers' \
+    --apply 'timers: builtins.concatStringsSep "\n" (builtins.attrNames timers)')"
+
+  nix_gc_dates="$("${NIX[@]}" eval --raw \
+    '.#systemConfigs.arch.config.my.maintenance.nixGc.dates')"
+  nix_gc_delay="$("${NIX[@]}" eval --raw \
+    '.#systemConfigs.arch.config.my.maintenance.nixGc.randomizedDelaySec')"
+
+  if (( ${#nix_gc_users[@]} == 0 )); then
+    echo "    no Nix GC users configured"
+  fi
+
+  for user in "${nix_gc_users[@]}"; do
+    home="$("${NIX[@]}" eval --raw \
+      ".#systemConfigs.arch.config.my.maintenance.nixGc.users.\"${user}\".home")"
+    retention="$("${NIX[@]}" eval --raw \
+      ".#systemConfigs.arch.config.my.maintenance.nixGc.users.\"${user}\".retention")"
+    state_home="$("${NIX[@]}" eval --raw \
+      ".#systemConfigs.arch.config.my.maintenance.nixGc.users.\"${user}\"" \
+      --apply 'user: if user.stateHome != null then user.stateHome else "${user.home}/.local/state"')"
+    unit="$("${NIX[@]}" eval --raw \
+      '.#systemConfigs.arch.config.systemd.units' \
+      --apply "units: units.\"nix-gc-${user}.service\".text")"
+    timer="$("${NIX[@]}" eval --raw \
+      '.#systemConfigs.arch.config.systemd.units' \
+      --apply "units: units.\"nix-gc-${user}.timer\".text")"
+
+    grep -Fqx "nix-gc-${user}" <<<"${nix_gc_timers}"
+    grep -Fqx "User=${user}" <<<"${unit}"
+    grep -Fqx "Environment=\"HOME=${home}\"" <<<"${unit}"
+    grep -Fqx 'Environment="NIX_REMOTE=daemon"' <<<"${unit}"
+    grep -Fqx "Environment=\"XDG_STATE_HOME=${state_home}\"" <<<"${unit}"
+    grep -Fqx 'Wants=nix-daemon.service' <<<"${unit}"
+    grep -Fqx 'After=nix-daemon.service' <<<"${unit}"
+    grep -Fq -- "--delete-older-than ${retention}" <<<"${unit}"
+    grep -Fqx "OnCalendar=${nix_gc_dates}" <<<"${timer}"
+    grep -Fqx 'Persistent=true' <<<"${timer}"
+    grep -Fqx "RandomizedDelaySec=${nix_gc_delay}" <<<"${timer}"
+    grep -Fqx 'WantedBy=timers.target' <<<"${timer}"
+    echo "    OK nix-gc-${user} (${retention})"
+  done
+else
+  echo "    nix-gc disabled"
+fi
 
 echo
 echo "Checks OK"

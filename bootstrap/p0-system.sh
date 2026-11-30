@@ -31,8 +31,7 @@ echo "==> Backup: ${BACKUP_DIR}"
 
 mkdir -p "${BACKUP_DIR}"
 
-enable_flakes "${BACKUP_DIR}"
-systemctl restart nix-daemon.service
+"${SCRIPT_DIR}/maintenance.sh" "${BACKUP_DIR}"
 
 echo "==> Validating system-manager (build)"
 build_system "${REPO_DIR}"

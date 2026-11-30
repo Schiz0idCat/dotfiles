@@ -32,7 +32,8 @@ nix_eval() {
   fi
 }
 
-enable_flakes() {
+# Configure /etc/nix/nix.conf for flakes and store optimisation.
+configure_nix() {
   local backup_dir=$1
   local conf=/etc/nix/nix.conf
 
@@ -49,7 +50,7 @@ enable_flakes() {
   fi
 
   if ! grep -Eq '^[[:space:]]*auto-optimise-store[[:space:]]*=' "${conf}" 2>/dev/null; then
-    printf 'auto-optimise-store = true\n' >> "${conf}"
+    printf '\nauto-optimise-store = true\n' >> "${conf}"
     echo "    auto-optimise-store enabled in ${conf}"
   fi
 }

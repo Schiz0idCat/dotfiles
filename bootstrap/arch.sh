@@ -35,12 +35,9 @@ chsh -s /usr/bin/zsh "${USER_NAME}"
 echo "==> Enabling base services"
 systemctl enable --now iwd.service
 systemctl enable --now bluetooth.service
-systemctl enable --now nix-daemon.service
 systemctl enable --now reflector.timer
-systemctl enable --now paccache.timer
 
-enable_flakes "${BACKUP_DIR}"
-systemctl restart nix-daemon.service
+"${SCRIPT_DIR}/maintenance.sh" "${BACKUP_DIR}"
 
 echo "==> Validating system-manager"
 build_system "${REPO_DIR}"

@@ -16,7 +16,9 @@ Personal Arch Linux setup with a split of responsibilities:
 - At least **30 GB** of free disk space.
 - `git` to clone the repo.
 
-If the user or path is different, adjust `home/demian.nix`, `my.dotfilesDir`, and `USER_NAME` in `bootstrap/arch.sh`.
+If the user or path is different, adjust `home/demian.nix`, `my.dotfilesDir`,
+`USER_NAME` in `bootstrap/arch.sh`, and the `my.maintenance.nixGc.users`
+entries in the system configuration.
 
 ## Install
 
@@ -48,7 +50,8 @@ If the user or path is different, adjust `home/demian.nix`, `my.dotfilesDir`, an
    ```
 
 The bootstrap installs the pacman base packages, enables Nix, iwd, Bluetooth,
-reflector, and greetd, backs up the `/etc` files it replaces, and applies Home
+reflector, paccache, and greetd, writes `auto-optimise-store` to
+`/etc/nix/nix.conf`, backs up the `/etc` files it replaces, and applies Home
 Manager + system-manager. `packs-sync.sh` then installs the pacman packages
 declared by the active packs.
 
@@ -199,7 +202,7 @@ Where things live:
 .local/share/   -> ~/.local/share
 etc/            -> /etc (declared in system/*.nix; pacman.conf is generated)
 
-bootstrap/      installation, checks, network, /etc restore
+bootstrap/      installation, maintenance, checks, network, /etc restore
 home/           Home Manager modules and packs
 system/         system-manager modules
 packs.nix       active packs
@@ -231,17 +234,47 @@ Cache and generation cleanup is automated by systemd timers:
 
 - `paccache.timer` keeps the three most recent versions of each package in
   `/var/cache/pacman/pkg`.
-- `nix-gc.timer` runs as `demian`, deletes Nix and Home Manager generations
-  older than 14 days, and collects unreachable store paths.
+- `nix-gc-<user>.timer` runs as each configured user, deletes Nix and Home
+  Manager generations older than the configured retention (14 days by
+  default), and collects unreachable store paths.
 
-`auto-optimise-store = true` is written to `/etc/nix/nix.conf` by the
-bootstrap; run `sudo nix store optimise` once on an existing store.
+The GC users, their home/state directories and retention, plus the package,
+schedule, and random delay are configurable through `my.maintenance.nixGc` in
+the system configuration. The default is the `demian` user; setting `users`
+replaces that default, so configure all desired users explicitly:
+
+```nix
+my.maintenance.nixGc.users = {
+  demian.home = "/home/demian";
+  alice = {
+    home = "/home/alice";
+    retention = "30d";
+  };
+};
+```
+
+The bootstrap writes `auto-optimise-store = true`, installs `pacman-contrib`,
+and enables `paccache.timer`. On an existing install, run the idempotent
+maintenance setup:
+
+```bash
+sudo ./bootstrap/maintenance.sh
+```
+
+Then apply system-manager to install the `nix-gc-<user>` timers:
+
+```bash
+sudo nix run .#system-manager -- switch --flake .#arch --sudo
+```
+
+Run `sudo nix store optimise` once to deduplicate an existing store.
 
 Pacman orphans are not removed automatically. Review them before removing:
 
 ```bash
 pacman -Qdt
-sudo pacman -Rns $(pacman -Qdtq)
+# after reviewing, remove only the packages you choose:
+sudo pacman -Rns package1 package2
 sudo pacdiff
 ```
 
@@ -275,7 +308,7 @@ sudo ./bootstrap/net-mode.sh university
 
 ## Notes
 
-- Hyprland, Kitty, zsh, CUPS, HPLIP, and reflector stay in pacman; Steam is pacman but declared by the `games` pack.
+- Hyprland, Kitty, zsh, CUPS, HPLIP, reflector, and pacman-contrib stay in pacman; Steam is pacman but declared by the `games` pack.
 - Zotero is in `extra`; Zoom is provided by Nix from the `work` pack.
 - Unfree Nix packages declared by a pack must also be listed in `nixpkgs.config.allowUnfreePredicate` in `home/demian.nix`.
 - Steam requires `[multilib]`; the `games` pack enables it through `systemRepos`. After toggling `games`, run system-manager switch and `sudo pacman -Syu` before `packs-sync.sh`.
