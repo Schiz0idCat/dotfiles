@@ -5,16 +5,18 @@
   pkgs,
   ...
 }:
+let
+  packs = import ../lib/packs.nix;
+in
 {
   imports = [
     inputs.luciole.homeModules.default
     ../packs.nix
     ./packs.nix
     ./packs/core
-    ./packs/daily.nix
-    ./packs/dev
-    ./packs/games.nix
-    ./packs/hacking
+  ]
+  ++ map (pack: ./packs/${pack}) packs.known
+  ++ [
     ./modules/wm.nix
     ./modules/apps.nix
     ./modules/audio.nix
@@ -46,8 +48,6 @@
       "obsidian"
       "spotify"
       "vscode"
+      "zoom"
     ];
-
-  # Neovim is intentionally kept outside Nix:
-  # its package and plugins are managed with vim.pack/Mason.
 }

@@ -37,6 +37,8 @@ If the user or path is different, adjust `home/demian.nix`, `my.dotfilesDir`, an
    git clone -b nix-migration https://github.com/schiz0idcat/dotfiles.git /home/demian/dotfiles
    cd /home/demian/dotfiles
    sudo ./bootstrap/arch.sh
+   sudo pacman -Syu
+   sudo ./bootstrap/packs-sync.sh
    ```
 
 3. Reboot:
@@ -45,7 +47,14 @@ If the user or path is different, adjust `home/demian.nix`, `my.dotfilesDir`, an
    sudo reboot
    ```
 
-The bootstrap installs the pacman base packages, enables Nix, iwd, Bluetooth, reflector, and greetd, backs up the `/etc` files it replaces, and applies Home Manager + system-manager.
+The bootstrap installs the pacman base packages, enables Nix, iwd, Bluetooth,
+reflector, and greetd, backs up the `/etc` files it replaces, and applies Home
+Manager + system-manager. `packs-sync.sh` then installs the pacman packages
+declared by the active packs.
+
+If Steam is skipped because the package databases are stale, run
+`sudo pacman -Syu` and rerun `sudo ./bootstrap/packs-sync.sh`; see the
+Toggling `games` section.
 
 If `archinstall` left NetworkManager active and you want iwd + systemd-networkd:
 
@@ -59,13 +68,16 @@ Connect the Wi-Fi from `iwctl`.
 ## Package management
 
 Packages are split into packs. `core` is always active; the rest are optional.
+Nix packages are applied by Home Manager. Pacman packages declared by packs are reconciled by `bootstrap/packs-sync.sh`.
 
 | Pack | Purpose |
 |---|---|
-| `core` | WM, shell, terminal, editor, base CLI, fonts |
+| `core` | WM, shell, terminal, Vim, base CLI, fonts |
 | `daily` | browser, multimedia, office, productivity |
-| `dev` | languages, compilers, databases, dev tools |
-| `games` | Steam and GOG client |
+| `dev` | languages, compilers, databases, dev tools, Neovim |
+| `games` | minigalaxy and Steam (pacman) |
+| `university` | Zotero (pacman) |
+| `work` | Zoom (Nix) |
 | `hacking` | categories only, no packages yet |
 
 Enable or disable packs in `packs.nix`:
@@ -76,16 +88,90 @@ Enable or disable packs in `packs.nix`:
     "daily"
     "dev"
     "games"
+    "university"
+    "work"
     # "hacking"
   ];
 }
 ```
 
-Then apply:
+Then apply Nix packages and reconcile external managers:
 
 ```bash
 nix run .#home-manager -- switch --flake .#demian@arch -b backup
+sudo nix run .#system-manager -- switch --flake .#arch --sudo
+sudo ./bootstrap/packs-sync.sh --dry-run
+sudo ./bootstrap/packs-sync.sh
 ```
+
+`packs-sync.sh` tracks packages it installed in `/var/lib/dotfiles-packs`.
+Packages already installed before the first sync are left alone unless `--adopt` is used.
+
+`packs.nix` also drives `/etc/pacman.conf`: the `games` pack requires
+`multilib` through `systemRepos` in `lib/packs.nix`. system-manager derives
+`my.requiredSystemRepos` from that metadata, generates a pacman.conf with
+`[multilib]` active or commented, and links it to `/etc/pacman.conf`.
+
+Repository blocks live in `system/pacman.nix` (`repoBlocks`) with their text in
+`etc/pacman.conf.<repo>` and `etc/pacman.conf.<repo>.disabled`. To add another
+system repo, add both fragments, register them in `repoBlocks`, and add the repo
+to the `systemRepos` entry of the pack that needs it.
+
+`my.packPackages` is for packages whose manager is explicit: pacman or Nix.
+Nix-only packages can stay in the pack's `home.packages`. `core` is always
+active and can use descriptors too.
+
+Packs are auto-imported from `lib/packs.nix`; each pack is a directory
+`home/packs/<pack>/default.nix`. Add the name to `known` in `lib/packs.nix`
+and create that file. Pack modules gate on `config.my.packEnabled.<pack>`.
+The reconciler reads the derived `my.pacmanPackageNames` list; don't edit it
+directly.
+
+`./bootstrap/check.sh` evaluates every pack individually through the flake
+checks, including a `core`-only configuration. The flake also evaluates the
+system configuration with `games` enabled and disabled, so the generated
+`pacman.conf` is tested in both multilib states.
+
+### Toggling `games`
+
+Enabling `games`:
+
+1. Add `"games"` to `packs.nix`.
+2. Enable multilib:
+   ```bash
+   sudo nix run .#system-manager -- switch --flake .#arch --sudo
+   ```
+3. Sync the package databases:
+   ```bash
+   sudo pacman -Syu
+   ```
+4. Apply Home Manager:
+   ```bash
+   nix run .#home-manager -- switch --flake .#demian@arch -b backup
+   ```
+5. Install Steam:
+   ```bash
+   sudo ./bootstrap/packs-sync.sh --dry-run
+   sudo ./bootstrap/packs-sync.sh
+   ```
+
+Disabling `games`:
+
+1. Remove `"games"` from `packs.nix`.
+2. Apply Home Manager (removes minigalaxy).
+3. Remove Steam while multilib is still enabled:
+   ```bash
+   sudo ./bootstrap/packs-sync.sh --dry-run
+   sudo ./bootstrap/packs-sync.sh
+   ```
+4. Comment the multilib block:
+   ```bash
+   sudo nix run .#system-manager -- switch --flake .#arch --sudo
+   ```
+
+If Steam was installed before the first sync and was not adopted with
+`--adopt`, `packs-sync.sh` will not remove it. Adopt it first or remove it
+manually.
 
 Where things live:
 
@@ -94,6 +180,10 @@ Where things live:
 | A user package | `home/packs/<pack>/` |
 | Always-on packages | `home/packs/core/packages.nix` |
 | Active packs | `packs.nix` |
+| Pack module | `home/packs/<pack>/default.nix` (auto-imported) |
+| Package descriptor of a pack | that pack's module, under `my.packPackages` (`manager` + `package`) |
+| System repo required by a pack | `systemRepos` in `lib/packs.nix`, consumed by `system/packs.nix` |
+| pacman config | `etc/pacman.conf` + `etc/pacman.conf.multilib*`; `/etc/pacman.conf` is a system-manager symlink |
 | System packages | `bootstrap/pacman-base.txt` |
 | A `/etc` file | `etc/...` + `system/*.nix` |
 | A dotfile | `.config/...` |
@@ -107,7 +197,7 @@ Where things live:
 .config/        -> ~/.config
 .local/bin/     -> ~/.local/bin (file by file)
 .local/share/   -> ~/.local/share
-etc/            -> /etc (only files declared in system/*.nix)
+etc/            -> /etc (declared in system/*.nix; pacman.conf is generated)
 
 bootstrap/      installation, checks, network, /etc restore
 home/           Home Manager modules and packs
@@ -123,9 +213,10 @@ flake.nix       inputs and flake outputs
 nix flake update
 ./bootstrap/check.sh
 nix run .#home-manager -- switch --flake .#demian@arch -b backup
-
-# Apply /etc changes
 sudo nix run .#system-manager -- switch --flake .#arch --sudo
+sudo pacman -Syu
+sudo ./bootstrap/packs-sync.sh --dry-run
+sudo ./bootstrap/packs-sync.sh
 
 # Home Manager rollback
 home-manager generations
@@ -143,6 +234,17 @@ sudo ./bootstrap/restore-etc.sh --list
 sudo ./bootstrap/restore-etc.sh /var/backups/nix-...
 ```
 
+`/etc/pacman.conf` is backed up by system-manager as
+`/etc/pacman.conf.system-manager-backup` before it is replaced by the symlink.
+The bootstrap backup script does not include it. `verify_system` compares
+`/etc/pacman.conf` with the generated configuration, so a pending
+system-manager switch is reported as drift.
+
+After a pacman upgrade, check for `/etc/pacman.conf.pacnew`. If it exists,
+merge the upstream changes into `etc/pacman.conf`, delete the `.pacnew`, and
+run system-manager switch. `NoUpgrade = etc/pacman.conf` keeps the symlink
+intact during package upgrades.
+
 Switch network modes with:
 
 ```bash
@@ -153,7 +255,10 @@ sudo ./bootstrap/net-mode.sh university
 
 ## Notes
 
-- Hyprland, Kitty, zsh, Steam, CUPS, HPLIP, and reflector stay in pacman.
+- Hyprland, Kitty, zsh, CUPS, HPLIP, and reflector stay in pacman; Steam is pacman but declared by the `games` pack.
+- Zotero is in `extra`; Zoom is provided by Nix from the `work` pack.
+- Unfree Nix packages declared by a pack must also be listed in `nixpkgs.config.allowUnfreePredicate` in `home/demian.nix`.
+- Steam requires `[multilib]`; the `games` pack enables it through `systemRepos`. After toggling `games`, run system-manager switch and `sudo pacman -Syu` before `packs-sync.sh`.
 - Vim is the core fallback; Neovim comes from `dev` and its wrapper provides `tree-sitter`, `git`, `curl`, and `ripgrep` for `vim.pack` and plugins.
 - `EDITOR`/`VISUAL` point to `nvim` when `dev` is enabled, otherwise to `vim`.
 - Luciole needs GVfs for trash and remote folders: `sudo pacman -S gvfs`.

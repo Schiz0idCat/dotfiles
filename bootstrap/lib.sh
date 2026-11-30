@@ -16,6 +16,22 @@ require_root() {
   fi
 }
 
+# Evaluate flakes as the repository owner when running under sudo/root, to
+# avoid Git safe.directory issues with user-owned repositories.
+nix_eval() {
+  local eval_user="${SUDO_USER:-}"
+
+  if [[ -z "${eval_user}" ]] && (( EUID == 0 )) && [[ -n "${REPO_DIR:-}" ]]; then
+    eval_user="$(stat -c %U "${REPO_DIR}")"
+  fi
+
+  if [[ -n "${eval_user}" && "${eval_user}" != "root" ]]; then
+    sudo -u "${eval_user}" -H "${NIX[@]}" eval "$@"
+  else
+    "${NIX[@]}" eval "$@"
+  fi
+}
+
 enable_flakes() {
   local backup_dir=$1
   local conf=/etc/nix/nix.conf
@@ -34,6 +50,8 @@ enable_flakes() {
 }
 
 managed_etc_files() {
+  # pacman.conf is intentionally not listed: system-manager replaces it with
+  # replaceExisting, so pacman always has a config during the switch.
   printf '%s\n' \
     /etc/greetd/config.toml \
     /etc/greetd/start-hyprland \
@@ -103,6 +121,8 @@ setup_gpu() {
 }
 
 verify_system() {
+  local expected_pacman_conf
+
   if ! grep -q -- '--cmd /etc/greetd/start-hyprland' /etc/greetd/config.toml; then
     echo "ERROR: /etc/greetd/config.toml is missing --cmd /etc/greetd/start-hyprland" >&2
     return 1
@@ -118,5 +138,37 @@ verify_system() {
     return 1
   fi
 
-  echo "    OK: greetd, start-hyprland and NetworkManager/iwd"
+  if [[ ! -L /etc/pacman.conf ]]; then
+    echo "ERROR: /etc/pacman.conf is not a symlink managed by system-manager" >&2
+    return 1
+  fi
+
+  if ! pacman-conf --repo-list >/dev/null 2>&1; then
+    echo "ERROR: pacman cannot parse /etc/pacman.conf" >&2
+    return 1
+  fi
+
+  if ! grep -Eq '^[[:space:]]*NoUpgrade[[:space:]]*=[[:space:]]*etc/pacman\.conf([[:space:]]|$)' /etc/pacman.conf; then
+    echo "ERROR: /etc/pacman.conf is missing NoUpgrade = etc/pacman.conf" >&2
+    return 1
+  fi
+
+  if [[ -n "${REPO_DIR:-}" ]]; then
+    if ! expected_pacman_conf="$(
+      nix_eval --raw \
+        "${REPO_DIR}#systemConfigs.arch.config.environment.etc" \
+        --apply 'files: files."pacman.conf".text'
+    )"; then
+      echo "ERROR: could not evaluate the system configuration for /etc/pacman.conf" >&2
+      return 1
+    fi
+
+    if ! cmp -s <(printf '%s\n' "${expected_pacman_conf}") /etc/pacman.conf; then
+      echo "ERROR: /etc/pacman.conf does not match the current system configuration" >&2
+      echo "Run: sudo nix run .#system-manager -- switch --flake .#arch --sudo" >&2
+      return 1
+    fi
+  fi
+
+  echo "    OK: greetd, start-hyprland, NetworkManager/iwd and pacman.conf"
 }

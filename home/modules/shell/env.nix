@@ -3,7 +3,7 @@
   ...
 }:
 let
-  editor = if builtins.elem "dev" config.my.enabledPacks then "nvim" else "vim";
+  editor = if config.my.packEnabled.dev then "nvim" else "vim";
 in
 {
   home.sessionPath = [

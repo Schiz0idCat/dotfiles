@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf (builtins.elem "dev" config.my.enabledPacks) {
+  config = lib.mkIf config.my.packEnabled.dev {
     home.packages = with pkgs; [
       # C / C++
       # Nix gcc and clang conflict on bin/c++. We use gcc + clang-tools;

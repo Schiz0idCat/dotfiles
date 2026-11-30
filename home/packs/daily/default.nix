@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf (builtins.elem "daily" config.my.enabledPacks) {
+  config = lib.mkIf config.my.packEnabled.daily {
     home.packages = with pkgs; [
       brave
       firefox
@@ -21,7 +21,5 @@
     ];
 
     # Luciole comes from its own flake (see flake.nix).
-    # Zotero and Zoom stay in AUR: Zotero because nixpkgs pulls in an
-    # insecure Firefox ESR, and Zoom because the nixpkgs package is broken.
   };
 }

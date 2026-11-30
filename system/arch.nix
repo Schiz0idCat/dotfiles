@@ -5,6 +5,8 @@
     ./network.nix
     ./zram.nix
     ./environment.nix
+    ./packs.nix
+    ./pacman.nix
   ];
 
   system-manager.allowAnyDistro = true;

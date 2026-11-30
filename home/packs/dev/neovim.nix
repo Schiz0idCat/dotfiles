@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf (builtins.elem "dev" config.my.enabledPacks) {
+  config = lib.mkIf config.my.packEnabled.dev {
     programs.neovim = {
       enable = true;
 

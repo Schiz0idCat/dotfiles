@@ -1,9 +1,11 @@
 {
   # Active packs. `core` is always imported and cannot be disabled.
-  # Valid options: "daily", "dev", "games", "hacking".
+  # Valid options: see lib/packs.nix.
   my.enabledPacks = [
     "daily"
     "dev"
     "games"
+    "university"
+    "work"
   ];
 }
