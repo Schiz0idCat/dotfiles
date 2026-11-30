@@ -28,9 +28,18 @@ hl.window_rule({
     center = true
 })
 
--- Open Brave file manager dialogs as centered floating windows
+-- Open Luciole file chooser as a centered floating window
 hl.window_rule({
-    name = "brave-file-explorer",
+    name = "luciole-chooser-floating",
+    match = { class = "^(dev%.noctalia%.luciole%-chooser)$" },
+    float = true,
+    size = { 1000, 700 },
+    center = true
+})
+
+-- Open Brave external-protocol dialogs as centered floating windows
+hl.window_rule({
+    name = "brave-external-dialogs",
     match = {
         class = "^(brave)$",
         title = "^(.*wants to .*)$"

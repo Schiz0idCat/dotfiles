@@ -155,6 +155,7 @@ sudo ./bootstrap/net-mode.sh university
 - Hyprland, Kitty, zsh, Neovim, Steam, CUPS, HPLIP, and reflector stay in pacman.
 - Luciole needs GVfs for trash and remote folders: `sudo pacman -S gvfs`.
 - CUPS is installed but the service is off: `sudo systemctl enable --now cups`.
+- Brave uses the FileChooser portal: `.config/xdg-desktop-portal/hyprland-portals.conf` selects Luciole, and Luciole's upstream `FileManager1` service is linked as `org.freedesktop.FileManager1.service` for "Show in folder". After editing the portal config, run `systemctl --user restart xdg-desktop-portal.service`.
 - `/boot` and systemd-boot are managed manually.
 - `nixpkgs` follows `nixos-unstable`; updating can bring large changes.
 - Secrets are not stored in this repo.

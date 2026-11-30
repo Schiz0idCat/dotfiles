@@ -19,6 +19,7 @@
     ./modules/apps.nix
     ./modules/audio.nix
     ./modules/dotfile.nix
+    ./modules/file-manager.nix
     ./modules/shell
     ./modules/fonts.nix
     ./modules/cursor.nix
@@ -34,13 +35,6 @@
 
   programs.home-manager.enable = true;
   programs.luciole.enable = true;
-
-  xdg.mimeApps = {
-    enable = true;
-    defaultApplications = {
-      "inode/directory" = "dev.noctalia.luciole.desktop";
-    };
-  };
 
   nixpkgs.config.allowUnfreePredicate =
     pkg:
