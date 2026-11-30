@@ -23,6 +23,7 @@
     ./modules/shell
     ./modules/fonts.nix
     ./modules/cursor.nix
+    ./modules/theme.nix
     ./modules/scripts.nix
   ];
 
