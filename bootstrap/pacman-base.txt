@@ -33,7 +33,6 @@ wofi
 swaync
 kitty
 zsh
-neovim
 gvfs
 qt5-wayland
 qt6-wayland

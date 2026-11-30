@@ -5,7 +5,8 @@ Personal Arch Linux setup with a split of responsibilities:
 - **Arch Linux + pacman**: kernel, drivers, bootloader, systemd, and system-coupled apps.
 - **Home Manager**: user packages, dotfiles, fonts, shell, and scripts.
 - **system-manager**: selected `/etc` files and systemd units.
-- **Neovim** stays independent: its package and plugins are managed with `vim.pack`.
+- **Vim**: base editor from the `core` pack.
+- **Neovim**: optional editor from the `dev` pack; plugins and lock stay with `vim.pack`.
 
 ## Requirements
 
@@ -152,7 +153,9 @@ sudo ./bootstrap/net-mode.sh university
 
 ## Notes
 
-- Hyprland, Kitty, zsh, Neovim, Steam, CUPS, HPLIP, and reflector stay in pacman.
+- Hyprland, Kitty, zsh, Steam, CUPS, HPLIP, and reflector stay in pacman.
+- Vim is the core fallback; Neovim comes from `dev` and its wrapper provides `tree-sitter`, `git`, `curl`, and `ripgrep` for `vim.pack` and plugins.
+- `EDITOR`/`VISUAL` point to `nvim` when `dev` is enabled, otherwise to `vim`.
 - Luciole needs GVfs for trash and remote folders: `sudo pacman -S gvfs`.
 - CUPS is installed but the service is off: `sudo systemctl enable --now cups`.
 - Brave uses the FileChooser portal: `.config/xdg-desktop-portal/hyprland-portals.conf` selects Luciole, and Luciole's upstream `FileManager1` service is linked as `org.freedesktop.FileManager1.service` for "Show in folder". After editing the portal config, run `systemctl --user restart xdg-desktop-portal.service`.

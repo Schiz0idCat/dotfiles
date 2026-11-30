@@ -2,6 +2,9 @@
   config,
   ...
 }:
+let
+  editor = if builtins.elem "dev" config.my.enabledPacks then "nvim" else "vim";
+in
 {
   home.sessionPath = [
     "${config.home.homeDirectory}/.local/bin"
@@ -18,7 +21,8 @@
     XDG_STATE_HOME = config.xdg.stateHome;
     XDG_MUSIC_DIR = "${config.home.homeDirectory}/Music";
 
-    EDITOR = "nvim";
+    EDITOR = editor;
+    VISUAL = editor;
     TERMINAL = "kitty";
     XCURSOR_THEME = "capitaine-cursors";
     XCURSOR_SIZE = "32";
