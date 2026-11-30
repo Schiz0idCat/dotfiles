@@ -261,6 +261,7 @@ sudo ./bootstrap/net-mode.sh university
 - Steam requires `[multilib]`; the `games` pack enables it through `systemRepos`. After toggling `games`, run system-manager switch and `sudo pacman -Syu` before `packs-sync.sh`.
 - Vim is the core fallback; Neovim comes from `dev` and its wrapper provides `tree-sitter`, `git`, `curl`, and `ripgrep` for `vim.pack` and plugins.
 - `EDITOR`/`VISUAL` point to `nvim` when `dev` is enabled, otherwise to `vim`.
+- All `~/.bash*` files are removed on switch, including `.bash_history`; zsh history lives under `~/.local/state/zsh`.
 - Luciole needs GVfs for trash and remote folders: `sudo pacman -S gvfs`.
 - CUPS is installed but the service is off: `sudo systemctl enable --now cups`.
 - Brave uses the FileChooser portal: `.config/xdg-desktop-portal/hyprland-portals.conf` selects Luciole, and Luciole's upstream `FileManager1` service is linked as `org.freedesktop.FileManager1.service` for "Show in folder". After editing the portal config, run `systemctl --user restart xdg-desktop-portal.service`.

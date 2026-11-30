@@ -20,6 +20,9 @@
     ".local/bin/network.sh" = {
       source = config.my.dotfile ".local/bin/network.sh";
     };
+    ".local/bin/cleanup-bash-files" = {
+      source = config.my.dotfile ".local/bin/cleanup-bash-files";
+    };
     ".local/bin/hdmi-audio" = {
       source = config.my.dotfile ".local/bin/hdmi-audio";
     };

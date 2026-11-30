@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+for target in "$HOME"/.bash*; do
+  if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+    continue
+  fi
+
+  if [ -d "$target" ]; then
+    continue
+  fi
+
+  rm -f "$target"
+done
