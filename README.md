@@ -501,7 +501,7 @@ sudo ./bootstrap/net-mode.sh university
 
 - Hyprland, Kitty, zsh, CUPS, HPLIP, reflector, and pacman-contrib stay in pacman; Steam is pacman but declared by the `games` pack as a pacman unit.
 - Zotero is in `extra` and is a pacman unit in the `university` pack; Zoom is provided by Nix from the `work` pack.
-- Spotifast is included in the `daily` pack as an alternative Spotify client; playback requires Spotify Premium. Its `secret-service` capability selects the `gnome-keyring` provider unit and enables the PAM lines needed to remember the Spotify login and Soloist key.
+- Spotifast is the Spotify client installed by the `daily` pack; the official Spotify package is not installed. Playback requires Spotify Premium. Its `secret-service` capability selects the `gnome-keyring` provider unit and enables the PAM lines needed to remember the Spotify login and Soloist key.
 - After enabling `secret-service`, log out and back in once so PAM starts and unlocks `gnome-keyring`.
 - `my.buildProfile = "low-memory"` disables Spotifast's test build and limits Cargo jobs for this host. Set it to `"default"` on machines with enough RAM.
 - Unfree Nix packages declared by a pack must also be listed in `nixpkgs.config.allowUnfreePredicate` in `home/demian.nix`.

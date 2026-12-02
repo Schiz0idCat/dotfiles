@@ -29,7 +29,7 @@ fetch() {
 					fi
 					return;;
 			esac;;
-		"spotify" )
+		"spotifast"* | "spotify"* )
 			symbol="<span>  </span>"
 			return;;
 	esac

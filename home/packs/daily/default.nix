@@ -16,7 +16,6 @@ in
     home.packages = with pkgs; [
       braveWithCacheLimit
       firefox
-      spotify
       mpv
       libreoffice
       obsidian

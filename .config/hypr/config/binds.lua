@@ -2,7 +2,7 @@ local terminal    = "kitty"
 local fileManager = "luciole"
 local menu        = "wofi --insensitive --show drun"
 local browser     = 'brave --password-store="basic"'
-local music       = "spotify"
+local music       = "spotifast"
 local mainMod     = "SUPER"
 
 -- General
