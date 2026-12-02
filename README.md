@@ -71,7 +71,8 @@ Connect the Wi-Fi from `iwctl`.
 ## Package management
 
 Packages are split into packs. `core` is always active; the rest are optional.
-Nix packages are applied by Home Manager. Pacman packages declared by packs are reconciled by `bootstrap/packs-sync.sh`.
+Home Manager applies Nix packages. `bootstrap/packs-sync.sh` reconciles pacman
+packages derived by system-manager.
 
 | Pack | Purpose |
 |---|---|
@@ -107,70 +108,185 @@ sudo ./bootstrap/packs-sync.sh --dry-run
 sudo ./bootstrap/packs-sync.sh
 ```
 
+Or use the wrapper, which validates first and runs the same steps in order:
+
+```bash
+./bootstrap/apply.sh
+./bootstrap/apply.sh --sync   # also run `pacman -Syu` (needed after adding a repo)
+```
+
 `packs-sync.sh` tracks packages it installed in `/var/lib/dotfiles-packs`.
 Packages already installed before the first sync are left alone unless `--adopt` is used.
 
-`packs.nix` also drives `/etc/pacman.conf`: the `games` pack requires
-`multilib` through `systemRepos` in `lib/packs.nix`. system-manager derives
-`my.requiredSystemRepos` from that metadata, generates a pacman.conf with
-`[multilib]` active or commented, and links it to `/etc/pacman.conf`.
+### Units and capabilities
 
-Repository blocks live in `system/pacman.nix` (`repoBlocks`) with their text in
-`etc/pacman.conf.<repo>` and `etc/pacman.conf.<repo>.disabled`. To add another
-system repo, add both fragments, register them in `repoBlocks`, and add the repo
-to the `systemRepos` entry of the pack that needs it.
+A package with system prerequisites, or any package installed by pacman, is a
+**unit** under `lib/units/{nix,pacman}/`. A unit may require **capabilities**
+from `lib/capabilities/` and may declare what it **provides**. Capabilities are
+implemented by provider modules in `system/providers/` and `home/providers/`;
+the resolver never knows what a repo, PAM line, or systemd unit is.
 
-`my.packPackages` is for packages whose manager is explicit: pacman or Nix.
-Nix-only packages can stay in the pack's `home.packages`. `core` is always
-active and can use descriptors too.
+- `lib/packs/default.nix` composes units into packs.
+- `lib/resolver.nix` turns active packs into active units, capabilities and
+  selected capability providers.
+- `lib/graph-module.nix` contains the options/config shared by Home Manager and
+  system-manager.
+- `system/packs-module.nix` exposes the system provider inputs
+  (`my.systemPreconditions`, `my.requiredPaths`, `my.managedEtc`).
+- `system/apply-state.nix` exposes `my.applyState`, the single JSON snapshot
+  consumed by bootstrap scripts.
+- `home/packs-module.nix` builds the active Nix units for Home Manager.
+- `system/providers/*.nix` and `home/providers/*.nix` use the provider contract
+  in `lib/provider.nix`.
 
-Packs are auto-imported from `lib/packs.nix`; each pack is a directory
-`home/packs/<pack>/default.nix`. Add the name to `known` in `lib/packs.nix`
-and create that file. Pack modules gate on `config.my.packEnabled.<pack>`.
-The reconciler reads the derived `my.pacmanPackageNames` list; don't edit it
-directly.
+Example: Steam requires multilib.
+
+```nix
+# lib/units/pacman/steam.nix
+{
+  package = "steam";
+  requires = [ "multilib" ];
+}
+```
+
+```nix
+# lib/packs/default.nix
+units.games = [ "steam" ];
+```
+
+`lib/capabilities/multilib.nix` declares the capability, and
+`system/providers/multilib.nix` enables the `[multilib]` repository. When
+`games` is active, Steam is active, multilib is required, and the repository is
+enabled. When `games` is disabled, Steam disappears and multilib is disabled
+automatically.
+
+Spotifast follows the same path: `lib/units/nix/spotifast.nix` requires
+`secret-service`. The capability lists `gnome-keyring` as its provider, and the
+unit declares `provides = [ "secret-service" ]`.
+`system/providers/secret-service.nix` adds the auth, session and password PAM
+lines; `system/pam.nix` renders `/etc/pam.d/greetd`.
+
+To add a package:
+
+- No prerequisites → add it to the pack's `home.packages`.
+- Prerequisites or pacman → create a unit and add its name to the pack's
+  `units` list in `lib/packs/default.nix`.
+
+A Nix unit build receives `{ pkgs, inputs, config }` and returns a derivation.
+
+To add a capability:
+
+1. Create `lib/capabilities/<name>.nix` with `providers` and/or `requires`.
+2. Create one or more units that declare `provides = [ "<name>" ]`.
+3. Create `system/providers/<name>.nix` and/or `home/providers/<name>.nix`
+   using `lib/provider.nix`.
+4. Require it from a unit with `requires = [ "<name>" ];`.
+
+A provider file looks like this:
+
+```nix
+import ../../lib/provider.nix {
+  capability = "multilib";
+  description = "Enable the multilib pacman repository";
+  effects = { lib, ... }: {
+    my.requiredSystemRepos = [ "multilib" ];
+  };
+}
+```
+
+`lib/validate/` rejects unknown fields, unknown units/capabilities, providers
+that do not match their capability, orphan units/capabilities and effect
+capabilities without a provider. Providers that contribute ordered lines can
+use `lib.mkBefore`/`lib.mkAfter` on the list option.
+
+A capability may list several providers. The resolver prefers a provider that
+is already active, otherwise the first one. Each implementation needs its own
+provider module unless a generic provider covers the whole capability.
+
+### Shell state API
+
+Bootstrap scripts consume one JSON snapshot instead of multiple Nix options:
+
+```bash
+state="$(eval_apply_state)"
+jq -r '.pacmanPackages[]' <<<"$state"
+jq -r '.managedEtc[]' <<<"$state"
+```
+
+`my.applyState` is internal and read-only. It contains the active graph,
+selected providers, pacman packages, required repos, managed `/etc` files and
+their text, system preconditions, required paths, and the PAM path. The text is
+only for non-secret managed files; do not add credential files to
+`my.managedEtc`.
+
+`jq` is a system CLI package from `bootstrap/pacman-base.txt`, so the scripts
+work before Home Manager has been applied. `bootstrap/apply.sh` ensures it is
+installed before running the checks.
+
+### PAM contract
+
+Provider lines are PAM fragments without the section prefix. For example:
+
+```nix
+my.pam.auth = [ "optional pam_gnome_keyring.so" ];
+my.pam.session = [ "optional pam_gnome_keyring.so auto_start" ];
+my.pam.password = [ "optional pam_gnome_keyring.so" ];
+```
+
+`lib/pam.nix` validates the control keyword, module name and arguments before
+the file is generated. It also derives required module files: a bare
+`pam_foo.so` means `/usr/lib/security/pam_foo.so`, and an absolute path is kept.
+The derived paths are added to `my.requiredPaths` automatically.
+
+`my.pam` supports the four standard sections: `auth`, `account`, `password` and
+`session`.
+
+Repository blocks are auto-discovered from `etc/pacman.conf.<repo>` and
+`etc/pacman.conf.<repo>.disabled`. To add a system repo, add both fragments and
+require it from a capability provider; no central `repoBlocks` edit is needed.
+
+Pack modules live in `home/packs/<pack>/default.nix` and are auto-imported from
+`lib/packs/default.nix`. Add the name to `known` and create that file. Pack
+modules gate on `config.my.packEnabled.<pack>`. `home/demian.nix` asserts that
+the pack directories match `packs.always ++ packs.known` and that every pack has
+a `default.nix`. The reconciler reads the derived `my.pacmanPackages` list;
+don't edit it directly.
 
 `./bootstrap/check.sh` evaluates every pack individually through the flake
-checks, including a `core`-only configuration. The flake also evaluates the
-system configuration with `games` enabled and disabled, so the generated
-`pacman.conf` is tested in both multilib states.
+checks, including a `core`-only configuration and a system check for every pack.
+The flake also validates the resolver and the schema with synthetic graphs in
+`lib/selftest.nix`, and checks the generated `pacman.conf` and PAM config.
+`check.sh` also exercises the pacman state helpers and runs `shellcheck` when it
+is installed.
+
+### System preconditions and managed files
+
+Providers can require content in a managed file without teaching the scripts
+about a specific capability. `system/pam.nix` publishes the exact PAM lines it
+renders as `my.systemPreconditions`, and `packs-sync.sh` verifies them before
+installing packages. `my.requiredPaths` lets a provider require a regular file to exist after
+package installation. PAM module paths are derived automatically; providers
+only need to add this for non-PAM files.
+
+`my.managedEtc` lists the text files system-manager owns; `check.sh`,
+`verify_system` and the flake checks compare or inspect them generically.
+`NoUpgrade` entries in `pacman.conf` are generated from `my.managedEtc`, so
+`/etc/pacman.conf` and `/etc/pam.d/greetd` stay managed across package upgrades.
 
 ### Toggling `games`
 
 Enabling `games`:
 
 1. Add `"games"` to `packs.nix`.
-2. Enable multilib:
-   ```bash
-   sudo nix run .#system-manager -- switch --flake .#arch --sudo
-   ```
-3. Sync the package databases:
-   ```bash
-   sudo pacman -Syu
-   ```
-4. Apply Home Manager:
-   ```bash
-   nix run .#home-manager -- switch --flake .#demian@arch -b backup
-   ```
-5. Install Steam:
-   ```bash
-   sudo ./bootstrap/packs-sync.sh --dry-run
-   sudo ./bootstrap/packs-sync.sh
-   ```
+2. Apply with database sync: `./bootstrap/apply.sh --sync`. system-manager
+   enables multilib before `packs-sync.sh` installs Steam.
 
 Disabling `games`:
 
 1. Remove `"games"` from `packs.nix`.
-2. Apply Home Manager (removes minigalaxy).
-3. Remove Steam while multilib is still enabled:
-   ```bash
-   sudo ./bootstrap/packs-sync.sh --dry-run
-   sudo ./bootstrap/packs-sync.sh
-   ```
-4. Comment the multilib block:
-   ```bash
-   sudo nix run .#system-manager -- switch --flake .#arch --sudo
-   ```
+2. Run `packs-sync.sh` to remove Steam while multilib is still enabled, then
+   run system-manager to disable multilib. Or run the normal sequence and let
+   `packs-sync.sh` remove Steam afterwards.
 
 If Steam was installed before the first sync and was not adopted with
 `--adopt`, `packs-sync.sh` will not remove it. Adopt it first or remove it
@@ -180,14 +296,33 @@ Where things live:
 
 | What | Where |
 |---|---|
-| A user package | `home/packs/<pack>/` |
-| Always-on packages | `home/packs/core/packages.nix` |
+| A Nix unit | `lib/units/nix/<name>.nix` |
+| A pacman unit | `lib/units/pacman/<name>.nix` |
+| A capability contract | `lib/capabilities/<name>.nix` |
+| Provider contract helper | `lib/provider.nix` |
+| PAM line validator | `lib/pam.nix` |
+| A system effect | `system/providers/<name>.nix` |
+| A home effect | `home/providers/<name>.nix` |
+| Pack → units | `units` in `lib/packs/default.nix` |
+| A plain Nix package | the pack module, under `home.packages` |
 | Active packs | `packs.nix` |
 | Pack module | `home/packs/<pack>/default.nix` (auto-imported) |
-| Package descriptor of a pack | that pack's module, under `my.packPackages` (`manager` + `package`) |
-| System repo required by a pack | `systemRepos` in `lib/packs.nix`, consumed by `system/packs.nix` |
-| pacman config | `etc/pacman.conf` + `etc/pacman.conf.multilib*`; `/etc/pacman.conf` is a system-manager symlink |
-| System packages | `bootstrap/pacman-base.txt` |
+| Shared graph options | `lib/graph-module.nix` |
+| System graph options | `system/packs-module.nix` |
+| Shell JSON snapshot | `my.applyState` from `system/apply-state.nix` |
+| Home graph options | `home/packs-module.nix` |
+| pacman packages | derived `my.pacmanPackages` in system-manager; installed by `packs-sync.sh` |
+| pacman config | `etc/pacman.conf` + auto-discovered `etc/pacman.conf.<repo>*`; `/etc/pacman.conf` is a system-manager symlink |
+| PAM config | `etc/pam.d/greetd` template + `system/pam.nix`; `/etc/pam.d/greetd` is a system-manager symlink |
+| System preconditions | `my.systemPreconditions`, checked by `packs-sync.sh`, `check.sh` and flake checks |
+| Required regular files after install | `my.requiredPaths`, checked by `packs-sync.sh` |
+| Managed `/etc` files | `my.managedEtc`, generated `NoUpgrade` entries and `verify_system` comparisons |
+| Pack expectations | `lib/expectations.nix` (tests only, exact sets) |
+| Validation modules | `lib/validate/` |
+| Path validation | `lib/state-validation.nix` |
+| Bootstrap tool deps | `bootstrap/deps.sh` (`ensure_jq`) |
+| Pacman state helpers | `bootstrap/pacman-state.sh` |
+| System packages | `bootstrap/pacman-base.txt` (includes `jq`) |
 | A `/etc` file | `etc/...` + `system/*.nix` |
 | A dotfile | `.config/...` |
 | A script | `.local/bin/...` |
@@ -202,9 +337,15 @@ Where things live:
 .local/share/   -> ~/.local/share
 etc/            -> /etc (declared in system/*.nix; pacman.conf is generated)
 
-bootstrap/      installation, maintenance, checks, network, /etc restore
-home/           Home Manager modules and packs
-system/         system-manager modules
+bootstrap/      installation, maintenance, checks, deps, preflight, state, network
+home/           Home Manager modules, packs and home providers
+system/         system-manager modules, providers, apply-state and pack module
+lib/            shared registries, graph, resolver, validation and helpers
+lib/packs/      pack -> unit composition
+lib/units/      installable units grouped by manager
+lib/capabilities/  capability contracts
+lib/validate/   split validation modules
+lib/providers.nix  provider registries used by validation
 packs.nix       active packs
 flake.nix       inputs and flake outputs
 ```
@@ -335,14 +476,18 @@ sudo ./bootstrap/restore-etc.sh /var/backups/nix-...
 
 `/etc/pacman.conf` is backed up by system-manager as
 `/etc/pacman.conf.system-manager-backup` before it is replaced by the symlink.
-The bootstrap backup script does not include it. `verify_system` compares
-`/etc/pacman.conf` with the generated configuration, so a pending
+The bootstrap backup script does not include it. `verify_system` compares every
+file in `my.managedEtc` with the generated configuration, so a pending
 system-manager switch is reported as drift.
 
 After a pacman upgrade, check for `/etc/pacman.conf.pacnew`. If it exists,
 merge the upstream changes into `etc/pacman.conf`, delete the `.pacnew`, and
-run system-manager switch. `NoUpgrade = etc/pacman.conf` keeps the symlink
-intact during package upgrades.
+run system-manager switch. The generated `NoUpgrade` entries keep the managed
+symlinks intact during package upgrades.
+
+`/etc/pam.d/greetd` is also managed and protected by `NoUpgrade`. Review its
+template when the `greetd` package changes its PAM stack; the automatic upgrade
+will not merge that file for you.
 
 Switch network modes with:
 
@@ -354,10 +499,13 @@ sudo ./bootstrap/net-mode.sh university
 
 ## Notes
 
-- Hyprland, Kitty, zsh, CUPS, HPLIP, reflector, and pacman-contrib stay in pacman; Steam is pacman but declared by the `games` pack.
-- Zotero is in `extra`; Zoom is provided by Nix from the `work` pack.
+- Hyprland, Kitty, zsh, CUPS, HPLIP, reflector, and pacman-contrib stay in pacman; Steam is pacman but declared by the `games` pack as a pacman unit.
+- Zotero is in `extra` and is a pacman unit in the `university` pack; Zoom is provided by Nix from the `work` pack.
+- Spotifast is included in the `daily` pack as an alternative Spotify client; playback requires Spotify Premium. Its `secret-service` capability selects the `gnome-keyring` provider unit and enables the PAM lines needed to remember the Spotify login and Soloist key.
+- After enabling `secret-service`, log out and back in once so PAM starts and unlocks `gnome-keyring`.
+- `my.buildProfile = "low-memory"` disables Spotifast's test build and limits Cargo jobs for this host. Set it to `"default"` on machines with enough RAM.
 - Unfree Nix packages declared by a pack must also be listed in `nixpkgs.config.allowUnfreePredicate` in `home/demian.nix`.
-- Steam requires `[multilib]`; the `games` pack enables it through `systemRepos`. After toggling `games`, run system-manager switch and `sudo pacman -Syu` before `packs-sync.sh`.
+- Steam requires `[multilib]`; the `steam` unit requires the `multilib` capability, and `system/providers/multilib.nix` enables the repository automatically when the `games` pack is active.
 - Vim is the core fallback; Neovim comes from `dev` and its wrapper provides `tree-sitter`, `git`, `curl`, and `ripgrep` for `vim.pack` and plugins.
 - `EDITOR`/`VISUAL` point to `nvim` when `dev` is enabled, otherwise to `vim`.
 - All `~/.bash*` files are removed on switch, including `.bash_history`; zsh history lives under `~/.local/state/zsh`.

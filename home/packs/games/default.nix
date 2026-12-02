@@ -10,11 +10,6 @@
       minigalaxy
     ];
 
-    my.packPackages.games = [
-      {
-        manager = "pacman";
-        package = "steam";
-      }
-    ];
+    # Steam is a pacman unit: lib/units/pacman/steam.nix.
   };
 }

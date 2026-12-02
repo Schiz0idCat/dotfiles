@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Reconcile pacman packages declared by the active user packs.
+# Reconcile pacman packages required by the active units.
 #
 # Usage:
 #   sudo ./bootstrap/packs-sync.sh --dry-run
@@ -15,6 +15,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=bootstrap/lib.sh
 source "${SCRIPT_DIR}/lib.sh"
+# shellcheck source=bootstrap/preflight.sh
+source "${SCRIPT_DIR}/preflight.sh"
+# shellcheck source=bootstrap/pacman-state.sh
+source "${SCRIPT_DIR}/pacman-state.sh"
 
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 STATE_DIR="/var/lib/dotfiles-packs"
@@ -64,49 +68,19 @@ if (( ! DRY_RUN )); then
   fi
 fi
 
-load_state() {
-  local file=$1
+echo "==> Reading active units from ${REPO_DIR}"
 
-  if [[ -f "${file}" ]]; then
-    grep -Ev '^[[:space:]]*(#|$)' "${file}" 2>/dev/null || true
-  fi
-}
+require_command jq
+if ! state="$(eval_apply_state)"; then
+  echo "ERROR: could not evaluate my.applyState" >&2
+  exit 1
+fi
 
-eval_packs() {
-  local attr=$1
-
-  nix_eval --raw --apply 'builtins.concatStringsSep "\n"' \
-    "${REPO_DIR}#homeConfigurations.\"demian@arch\".config.${attr}"
-}
-
-write_state() {
-  local file=$1
-  shift
-  local tmp
-
-  tmp="$(mktemp "${file}.XXXXXX")"
-  if (( $# )); then
-    printf '%s\n' "$@" | sort -u >"${tmp}"
-  else
-    : >"${tmp}"
-  fi
-
-  chmod 600 "${tmp}"
-  mv -f "${tmp}" "${file}"
-}
-
-save_pacman_state() {
-  write_state "${PACMAN_STATE}" "${!managed_pacman[@]}"
-}
-
-echo "==> Reading active packs from ${REPO_DIR}"
-
-desired_pacman_raw="$(eval_packs my.pacmanPackageNames)"
+preflight_repos "${state}" || exit 1
+preflight_preconditions "${state}" || exit 1
 
 desired_pacman=()
-if [[ -n "${desired_pacman_raw}" ]]; then
-  mapfile -t desired_pacman <<<"${desired_pacman_raw}"
-fi
+mapfile -t desired_pacman < <(jq -r '.pacmanPackages[]' <<<"${state}")
 
 declare -A desired_pacman_set=()
 for pkg in "${desired_pacman[@]}"; do
@@ -118,18 +92,10 @@ if (( DRY_RUN )) && [[ -d "${STATE_DIR}" ]] && [[ ! -r "${STATE_DIR}" ]]; then
 fi
 
 declare -A managed_pacman=()
-while IFS= read -r pkg; do
-  if [[ -n "${pkg}" ]]; then
-    managed_pacman["${pkg}"]=1
-  fi
-done < <(load_state "${PACMAN_STATE}")
+state_load "${PACMAN_STATE}" managed_pacman
 
 declare -A installed_pacman=()
-while IFS= read -r pkg; do
-  if [[ -n "${pkg}" ]]; then
-    installed_pacman["${pkg}"]=1
-  fi
-done < <(pacman -Qq)
+pacman_installed installed_pacman
 
 echo "    pacman: ${desired_pacman[*]:-(none)}"
 
@@ -154,16 +120,17 @@ for pkg in "${desired_pacman[@]}"; do
 done
 
 if (( ${#check_pacman[@]} )); then
-  if ! pacman -Si "${check_pacman[@]}" >/dev/null 2>&1; then
-    for pkg in "${check_pacman[@]}"; do
-      if ! pacman -Si "${pkg}" >/dev/null 2>&1; then
-        unavailable_pacman+=("${pkg}")
-        unavailable_pacman_set["${pkg}"]=1
-        echo "WARN: pacman package '${pkg}' is not available; skipping it." >&2
-        echo "Run: sudo pacman -Syu and check the enabled repositories." >&2
-      fi
-    done
-  fi
+  declare -A available_pacman=()
+  pacman_available available_pacman "${check_pacman[@]}"
+
+  for pkg in "${check_pacman[@]}"; do
+    if [[ ! -v available_pacman["${pkg}"] ]]; then
+      unavailable_pacman+=("${pkg}")
+      unavailable_pacman_set["${pkg}"]=1
+      echo "WARN: pacman package '${pkg}' is not available; skipping it." >&2
+      echo "Run: sudo pacman -Syu and check the enabled repositories." >&2
+    fi
+  done
 fi
 
 echo "==> Pacman"
@@ -214,7 +181,7 @@ for pkg in "${managed_pacman_keys[@]}"; do
   if [[ ! -v installed_pacman["${pkg}"] ]]; then
     echo "    forget missing: ${pkg}"
     if (( ! DRY_RUN )); then
-      unset "managed_pacman[${pkg}]"
+      state_forget managed_pacman "${pkg}"
       pacman_state_dirty=1
     fi
     continue
@@ -230,14 +197,12 @@ done
 
 if (( ${#to_remove[@]} )); then
   if pacman -R --noconfirm "${to_remove[@]}"; then
-    for pkg in "${to_remove[@]}"; do
-      unset "managed_pacman[${pkg}]"
-    done
+    state_forget managed_pacman "${to_remove[@]}"
     pacman_state_dirty=1
   else
     for pkg in "${to_remove[@]}"; do
       if pacman -R --noconfirm "${pkg}"; then
-        unset "managed_pacman[${pkg}]"
+        state_forget managed_pacman "${pkg}"
         pacman_state_dirty=1
       else
         failed_removals=$((failed_removals + 1))
@@ -248,7 +213,11 @@ if (( ${#to_remove[@]} )); then
 fi
 
 if (( ! DRY_RUN && pacman_state_dirty )); then
-  save_pacman_state
+  state_save "${PACMAN_STATE}" managed_pacman
+fi
+
+if (( ! DRY_RUN )); then
+  postflight_required_paths "${state}" || exit 1
 fi
 
 if (( ${#unavailable_pacman[@]} || failed_removals )); then

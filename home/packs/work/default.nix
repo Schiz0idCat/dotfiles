@@ -6,11 +6,6 @@
 }:
 {
   config = lib.mkIf config.my.packEnabled.work {
-    my.packPackages.work = [
-      {
-        manager = "nix";
-        package = pkgs.zoom-us;
-      }
-    ];
+    home.packages = [ pkgs.zoom-us ];
   };
 }

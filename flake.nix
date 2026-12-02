@@ -15,6 +15,11 @@
     };
 
     luciole.url = "github:noctalia-dev/luciole";
+
+    spotifast = {
+      url = "github:crmne/spotifast";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -29,7 +34,10 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       lib = nixpkgs.lib;
-      knownPacks = (import ./lib/packs.nix).known;
+
+      packs = import ./lib/packs;
+      packsToCheck = packs.always ++ packs.known;
+      expectations = import ./lib/expectations.nix;
 
       mkHome =
         extraModules:
@@ -42,13 +50,17 @@
       packCheck =
         name:
         let
-          enabledPacks = if name == "core" then [ ] else [ name ];
+          enabledPacks = if builtins.elem name packs.always then [ ] else [ name ];
           cfg = mkHome [ { my.enabledPacks = lib.mkForce enabledPacks; } ];
           failedAssertions = builtins.filter (a: !a.assertion) cfg.config.assertions;
           summary = {
             inherit enabledPacks;
             packages = map (p: lib.getName p) cfg.config.home.packages;
-            pacman = cfg.config.my.pacmanPackageNames;
+            activeUnits = cfg.config.my.activeUnits;
+            activeNixUnits = cfg.config.my.activeNixUnits;
+            activePacmanUnits = cfg.config.my.activePacmanUnits;
+            activeCapabilities = cfg.config.my.activeCapabilities;
+            capabilityProviders = cfg.config.my.capabilityProviders;
             sessionVariables = cfg.config.home.sessionVariables;
           };
         in
@@ -67,30 +79,85 @@
         };
 
       systemPackCheck =
-        name: enabledPacks:
+        name: enabledPacks: expected:
         let
           cfg = mkSystem [ { my.enabledPacks = lib.mkForce enabledPacks; } ];
-          pacmanConf = cfg.config.environment.etc."pacman.conf".text;
-          knownRepos = cfg.config.my.knownSystemRepos;
-          requiredRepos = cfg.config.my.requiredSystemRepos;
+          state = cfg.config.my.applyState;
+
           stateOk = lib.all (
             repo:
             let
-              active = lib.hasInfix "\n[${repo}]\n" pacmanConf;
-              disabled = lib.hasInfix "\n#[${repo}]\n" pacmanConf;
+              active = lib.hasInfix "\n[${repo}]\n" state.managedEtcText."pacman.conf";
+              disabled = lib.hasInfix "\n#[${repo}]\n" state.managedEtcText."pacman.conf";
             in
-            if builtins.elem repo requiredRepos then active && !disabled else disabled && !active
-          ) knownRepos;
+            if builtins.elem repo state.requiredSystemRepos then active && !disabled else disabled && !active
+          ) state.knownSystemRepos;
+
+          managedEtcOk = lib.all (path: state.managedEtcText.${path} != "") state.managedEtc;
+
+          preconditionsOk = lib.all (
+            precondition:
+            lib.all (needle: lib.hasInfix needle state.managedEtcText.${precondition.etc}) precondition.contains
+          ) state.systemPreconditions;
+
+          noUpgradeOk = lib.all (
+            path: lib.hasInfix "NoUpgrade = etc/${path}" state.managedEtcText."pacman.conf"
+          ) state.managedEtc;
+
+          expectationsOk =
+            lib.sort (a: b: a < b) (expected.pacman or [ ]) == lib.sort (a: b: a < b) state.pacmanPackages
+            &&
+              lib.sort (a: b: a < b) (expected.capabilities or [ ])
+              == lib.sort (a: b: a < b) state.activeCapabilities;
+
+          failedAssertions = builtins.filter (a: !a.assertion) cfg.config.assertions;
         in
-        if stateOk then
+        if failedAssertions != [ ] then
+          throw (
+            "system pack check ${name} failed assertions:\n"
+            + lib.concatStringsSep "\n" (map (a: a.message) failedAssertions)
+          )
+        else if !stateOk then
+          throw "system pack check ${name}: repository blocks do not match requiredSystemRepos"
+        else if !managedEtcOk then
+          throw "system pack check ${name}: a managed /etc file has no text content"
+        else if !preconditionsOk then
+          throw "system pack check ${name}: a system precondition is not satisfied"
+        else if !noUpgradeOk then
+          throw "system pack check ${name}: pacman.conf is missing a NoUpgrade entry"
+        else if !expectationsOk then
+          throw "system pack check ${name}: expected packages or capabilities are missing"
+        else
           pkgs.writeText "system-pack-${name}.json" (
             builtins.toJSON {
-              inherit enabledPacks knownRepos requiredRepos;
-              pacmanConf = pacmanConf;
+              inherit
+                enabledPacks
+                expected
+                ;
+              inherit (state)
+                activeUnits
+                activeNixUnits
+                activePacmanUnits
+                activeCapabilities
+                capabilityProviders
+                pacmanPackages
+                requiredSystemRepos
+                knownSystemRepos
+                managedEtc
+                managedEtcText
+                systemPreconditions
+                requiredPaths
+                ;
+              pacmanConf = state.managedEtcText."pacman.conf";
             }
-          )
-        else
-          throw "system pack check ${name}: repository blocks do not match requiredSystemRepos";
+          );
+
+      systemChecks = lib.listToAttrs (
+        map (name: {
+          name = "system-${name}";
+          value = systemPackCheck name [ name ] (expectations.${name} or { });
+        }) packs.known
+      );
     in
     {
       homeConfigurations."demian@arch" = mkHome [ ];
@@ -102,11 +169,15 @@
           map (name: {
             name = "pack-${name}";
             value = packCheck name;
-          }) ([ "core" ] ++ knownPacks)
+          }) packsToCheck
         )
+        // systemChecks
         // {
-          system-games-on = systemPackCheck "games-on" [ "games" ];
-          system-games-off = systemPackCheck "games-off" [ ];
+          system-core = systemPackCheck "core" [ ] { };
+          system-games-off = systemPackCheck "games-off" [ ] { };
+          architecture = pkgs.writeText "architecture-check.json" (
+            builtins.toJSON (import ./lib/selftest.nix { inherit lib; })
+          );
         };
 
       packages.x86_64-linux = {

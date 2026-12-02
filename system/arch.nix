@@ -5,8 +5,11 @@
     ./network.nix
     ./zram.nix
     ./environment.nix
-    ./packs.nix
+    ./packs-module.nix
     ./pacman.nix
+    ./pam.nix
+    ./apply-state.nix
+    ./providers
     ./maintenance.nix
   ];
 

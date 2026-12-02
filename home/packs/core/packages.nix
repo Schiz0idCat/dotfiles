@@ -16,7 +16,6 @@
     wget
     p7zip
     unzip
-    jq
     imagemagick
     playerctl
     hyprshot

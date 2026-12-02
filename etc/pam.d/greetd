@@ -1,0 +1,15 @@
+#%PAM-1.0
+#
+# Managed by system-manager from etc/pam.d/greetd.
+# system/pam.nix replaces the marker lines from active capabilities.
+
+auth       required     pam_securetty.so
+auth       requisite    pam_nologin.so
+auth       include      system-local-login
+# @@PAM_AUTH@@
+account    include      system-local-login
+# @@PAM_ACCOUNT@@
+password   include      system-local-login
+# @@PAM_PASSWORD@@
+session    include      system-local-login
+# @@PAM_SESSION@@

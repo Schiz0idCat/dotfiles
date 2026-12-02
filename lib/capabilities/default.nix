@@ -1,0 +1,1 @@
+import ../registry.nix { dir = ./.; }

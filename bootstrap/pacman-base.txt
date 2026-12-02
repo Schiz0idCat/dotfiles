@@ -3,6 +3,7 @@
 # firmware, or dependencies already provided by Arch/archinstall.
 base-devel
 git
+jq
 nix
 networkmanager
 iwd

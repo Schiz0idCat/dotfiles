@@ -16,6 +16,14 @@ require_root() {
   fi
 }
 
+require_command() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    echo "ERROR: required command not found: $1" >&2
+    echo "Install it with: sudo pacman -S $1" >&2
+    exit 1
+  fi
+}
+
 # Evaluate flakes as the repository owner when running under sudo/root, to
 # avoid Git safe.directory issues with user-owned repositories.
 nix_eval() {
@@ -30,6 +38,10 @@ nix_eval() {
   else
     "${NIX[@]}" eval "$@"
   fi
+}
+
+eval_apply_state() {
+  nix_eval --json "${REPO_DIR}#systemConfigs.arch.config.my.applyState"
 }
 
 # Configure /etc/nix/nix.conf for flakes and store optimisation.
@@ -56,8 +68,9 @@ configure_nix() {
 }
 
 managed_etc_files() {
-  # pacman.conf is intentionally not listed: system-manager replaces it with
-  # replaceExisting, so pacman always has a config during the switch.
+  # Files managed with replaceExisting are intentionally not listed here:
+  # system-manager replaces them during the switch, so the system keeps valid
+  # config at all times. verify_system checks their content afterwards.
   printf '%s\n' \
     /etc/greetd/config.toml \
     /etc/greetd/start-hyprland \
@@ -127,7 +140,9 @@ setup_gpu() {
 }
 
 verify_system() {
-  local expected_pacman_conf
+  local state managed_etc_raw path expected_text
+
+  require_command jq
 
   if ! grep -q -- '--cmd /etc/greetd/start-hyprland' /etc/greetd/config.toml; then
     echo "ERROR: /etc/greetd/config.toml is missing --cmd /etc/greetd/start-hyprland" >&2
@@ -154,27 +169,35 @@ verify_system() {
     return 1
   fi
 
-  if ! grep -Eq '^[[:space:]]*NoUpgrade[[:space:]]*=[[:space:]]*etc/pacman\.conf([[:space:]]|$)' /etc/pacman.conf; then
-    echo "ERROR: /etc/pacman.conf is missing NoUpgrade = etc/pacman.conf" >&2
-    return 1
-  fi
-
   if [[ -n "${REPO_DIR:-}" ]]; then
-    if ! expected_pacman_conf="$(
-      nix_eval --raw \
-        "${REPO_DIR}#systemConfigs.arch.config.environment.etc" \
-        --apply 'files: files."pacman.conf".text'
-    )"; then
-      echo "ERROR: could not evaluate the system configuration for /etc/pacman.conf" >&2
+    if ! state="$(eval_apply_state)"; then
+      echo "ERROR: could not evaluate my.applyState" >&2
       return 1
     fi
 
-    if ! cmp -s <(printf '%s\n' "${expected_pacman_conf}") /etc/pacman.conf; then
-      echo "ERROR: /etc/pacman.conf does not match the current system configuration" >&2
-      echo "Run: sudo nix run .#system-manager -- switch --flake .#arch --sudo" >&2
-      return 1
-    fi
+    managed_etc_raw="$(jq -r '.managedEtc[]' <<<"${state}")"
+
+    while IFS= read -r path; do
+      [[ -n "${path}" ]] || continue
+
+      if ! grep -q "NoUpgrade = etc/${path}" /etc/pacman.conf; then
+        echo "ERROR: /etc/pacman.conf is missing NoUpgrade = etc/${path}" >&2
+        return 1
+      fi
+
+      expected_text="$(jq -r --arg path "${path}" '.managedEtcText[$path] // ""' <<<"${state}")"
+      if [[ -z "${expected_text}" ]]; then
+        echo "ERROR: generated /etc/${path} has no text content" >&2
+        return 1
+      fi
+
+      if ! cmp -s <(printf '%s\n' "${expected_text}") "/etc/${path}"; then
+        echo "ERROR: /etc/${path} does not match the current system configuration" >&2
+        echo "Run: sudo nix run .#system-manager -- switch --flake .#arch --sudo" >&2
+        return 1
+      fi
+    done <<<"${managed_etc_raw}"
   fi
 
-  echo "    OK: greetd, start-hyprland, NetworkManager/iwd and pacman.conf"
+  echo "    OK: greetd, start-hyprland, NetworkManager/iwd and managed /etc files"
 }

@@ -14,6 +14,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=bootstrap/lib.sh
 source "${SCRIPT_DIR}/lib.sh"
+# shellcheck source=bootstrap/deps.sh
+source "${SCRIPT_DIR}/deps.sh"
 
 require_root
 
@@ -32,6 +34,8 @@ echo "==> Backup: ${BACKUP_DIR}"
 mkdir -p "${BACKUP_DIR}"
 
 "${SCRIPT_DIR}/maintenance.sh" "${BACKUP_DIR}"
+
+ensure_jq
 
 echo "==> Validating system-manager (build)"
 build_system "${REPO_DIR}"

@@ -27,6 +27,7 @@ in
       pavucontrol
     ];
 
+    # Spotifast is a Nix unit: lib/units/nix/spotifast.nix.
     # Luciole comes from its own flake (see flake.nix).
   };
 }

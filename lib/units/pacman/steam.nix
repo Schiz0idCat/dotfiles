@@ -1,0 +1,4 @@
+{
+  package = "steam";
+  requires = [ "multilib" ];
+}

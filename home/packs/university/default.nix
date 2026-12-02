@@ -1,11 +1,4 @@
-{ config, lib, ... }:
 {
-  config = lib.mkIf config.my.packEnabled.university {
-    my.packPackages.university = [
-      {
-        manager = "pacman";
-        package = "zotero";
-      }
-    ];
-  };
+  # Zotero is a pacman unit: lib/units/pacman/zotero.nix.
+  # The university pack composes it in lib/packs/default.nix.
 }
