@@ -47,7 +47,6 @@ in
       "discord-unwrapped"
       "obsidian"
       "spotify"
-      "vscode"
       "zoom"
     ];
 }

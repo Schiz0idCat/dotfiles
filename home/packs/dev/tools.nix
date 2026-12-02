@@ -12,7 +12,6 @@
       lazygit
       gh
       dbeaver-bin
-      vscode
       opencode
       openssh
     ];
